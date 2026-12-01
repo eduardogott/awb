@@ -82,6 +82,14 @@ awb-rs uses [bot passwords](https://www.mediawiki.org/wiki/Manual:Bot_passwords)
 `Special:BotPasswords` with the *Edit existing pages* grant, then log in as `YourName@BotName`.
 OAuth support is planned.
 
+Like AutoWikiBrowser, awb-rs respects each wiki's approval list. At login it reads
+`Project:AutoWikiBrowser/CheckPageJSON` and `Project:AutoWikiBrowser/Config` and applies AWB's rules:
+wikis without a CheckPage (or with `allusersenabled`) are open to everyone; otherwise the account must be
+listed under `enabledusers` or `enabledbots`, or be an administrator. Unapproved accounts are logged out
+immediately. Bot mode additionally requires an `enabledbots` listing **and** the MediaWiki `bot` right.
+
+See [TODO.md](TODO.md) for planned features.
+
 ## Status
 
 Early scaffold. Working: connect, bot-password login, page lists (category with subcategory depth,

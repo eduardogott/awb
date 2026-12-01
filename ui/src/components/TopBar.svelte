@@ -1,6 +1,6 @@
 <script lang="ts">
   import { errorMessage } from "../lib/api";
-  import { persist, session } from "../lib/session.svelte";
+  import { describeAccess, persist, session } from "../lib/session.svelte";
 
   let showLogin = $state(false);
   let username = $state("");
@@ -80,7 +80,8 @@
       <span class="user">
         <strong>{session.user.name}</strong>
         <span class="faint">{session.user.editCount.toLocaleString()} edits</span>
-        {#if session.user.rights.includes("bot")}<span class="badge accent">bot</span>{/if}
+        {#if session.access?.botMode}<span class="badge accent" title="Approved for bot mode">bot</span>{/if}
+        {#if session.access}<span class="badge ok" title={describeAccess(session.access)}>AWB ✓</span>{/if}
       </span>
       <button class="btn ghost small" onclick={() => session.logout()}>Log out</button>
     {:else}
@@ -104,7 +105,8 @@
   {#if showLogin && !session.user}
     <form class="login" onsubmit={login}>
       <p class="muted">
-        Use a <strong>bot password</strong> (Special:BotPasswords). Your password is never stored.
+        Use a <strong>bot password</strong> (Special:BotPasswords). Your password is never stored. Your account must be
+        approved on the wiki's AutoWikiBrowser CheckPage.
       </p>
       <label class="field">
         <span>Username</span>

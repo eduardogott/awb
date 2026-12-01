@@ -4,6 +4,7 @@
 //! `assert=user`, and are retried automatically while the servers report
 //! replication lag. CSRF tokens are cached and refreshed on `badtoken`.
 
+use crate::access::{self, Access};
 use crate::pagelist::{PageListSource, dedupe};
 use crate::{Error, Result};
 use reqwest::header::RETRY_AFTER;
@@ -98,6 +99,13 @@ impl SiteInfo {
     }
 }
 
+/// The result of a successful, authorised login.
+#[derive(Debug, Clone, Serialize)]
+pub struct Login {
+    pub user: UserInfo,
+    pub access: Access,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UserInfo {
@@ -163,6 +171,7 @@ pub struct EditResult {
 struct SessionState {
     csrf_token: Option<String>,
     user: Option<UserInfo>,
+    access: Option<Access>,
     site: Option<SiteInfo>,
 }
 
@@ -262,8 +271,10 @@ impl MwClient {
     }
 
     /// Log in with a [bot password](https://www.mediawiki.org/wiki/Manual:Bot_passwords)
-    /// (`User@BotName` + generated password).
-    pub async fn login(&self, username: &str, password: &str) -> Result<UserInfo> {
+    /// (`User@BotName` + generated password), then check that the account is
+    /// approved to use AWB on this wiki (see [`access`]). If it is not, the
+    /// session is logged out again and [`Error::NotAuthorized`] is returned.
+    pub async fn login(&self, username: &str, password: &str) -> Result<Login> {
         let body =
             self.get(vec![("action", "query".into()), ("meta", "tokens".into()), ("type", "login".into())]).await?;
         let token = str_at(&body, &["query", "tokens", "logintoken"])
@@ -290,7 +301,39 @@ impl MwClient {
         if user.anonymous {
             return Err(Error::LoginFailed("the server did not keep the session (cookies rejected?)".into()));
         }
-        Ok(user)
+        let access = match self.check_access(&user).await {
+            Ok(a) if a.allowed => a,
+            Ok(_) => {
+                let _ = self.logout().await;
+                return Err(Error::NotAuthorized(format!(
+                    "{} is not approved to use AutoWikiBrowser on this wiki. Request access at {}.",
+                    user.name,
+                    access::CHECK_PAGE
+                )));
+            }
+            Err(e) => {
+                let _ = self.logout().await;
+                return Err(Error::NotAuthorized(format!("could not verify AutoWikiBrowser approval: {e}")));
+            }
+        };
+        self.state.lock().unwrap().access = Some(access.clone());
+        Ok(Login { user, access })
+    }
+
+    /// Evaluate the wiki's AWB CheckPage and Config for `user`.
+    pub async fn check_access(&self, user: &UserInfo) -> Result<Access> {
+        let check = self.fetch_page(access::CHECK_PAGE).await?;
+        let config = self.fetch_page(access::CONFIG_PAGE).await?;
+        access::evaluate(
+            user,
+            check.exists.then_some(check.content.as_str()),
+            config.exists.then_some(config.content.as_str()),
+        )
+        .map_err(Error::InvalidResponse)
+    }
+
+    pub fn current_access(&self) -> Option<Access> {
+        self.state.lock().unwrap().access.clone()
     }
 
     pub async fn logout(&self) -> Result<()> {
@@ -300,6 +343,7 @@ impl MwClient {
         let mut st = self.state.lock().unwrap();
         st.csrf_token = None;
         st.user = None;
+        st.access = None;
         Ok(())
     }
 
@@ -350,6 +394,14 @@ impl MwClient {
     pub async fn edit(&self, req: &EditRequest) -> Result<EditResult> {
         if self.current_user().is_none() {
             return Err(Error::NotLoggedIn);
+        }
+        match self.current_access() {
+            Some(a) if a.allowed => {
+                if req.bot && !a.bot_mode {
+                    return Err(Error::NotAuthorized("this account is not approved for bot mode".into()));
+                }
+            }
+            _ => return Err(Error::NotAuthorized("this account is not approved to use AutoWikiBrowser".into())),
         }
         let mut retried_token = false;
         loop {

@@ -1,4 +1,4 @@
-use awb_core::api::{ClientConfig, EditRequest, EditResult, MwClient, Page, SiteInfo, UserInfo};
+use awb_core::api::{ClientConfig, EditRequest, EditResult, Login, MwClient, Page, SiteInfo};
 use awb_core::diff::Diff;
 use awb_core::pagelist::PageListSource;
 use awb_core::process::{ProcessOptions, ProcessResult};
@@ -49,7 +49,9 @@ pub async fn connect(state: State<'_, AppState>, wiki: String) -> CmdResult<Site
 }
 
 #[tauri::command]
-pub async fn login(state: State<'_, AppState>, username: String, password: String) -> CmdResult<UserInfo> {
+/// Log in and verify AutoWikiBrowser approval (CheckPage). Unapproved
+/// accounts get a `notAuthorized` error and are logged out again.
+pub async fn login(state: State<'_, AppState>, username: String, password: String) -> CmdResult<Login> {
     Ok(state.client().await?.login(&username, &password).await?)
 }
 

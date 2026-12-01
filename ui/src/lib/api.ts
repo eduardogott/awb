@@ -5,6 +5,7 @@ import type {
   Diff,
   EditRequest,
   EditResult,
+  Login,
   Page,
   PageListSource,
   ProcessOptions,
@@ -13,12 +14,11 @@ import type {
   RuleError,
   RuleSet,
   SiteInfo,
-  UserInfo,
 } from "./types";
 
 export const api = {
   connect: (wiki: string) => invoke<SiteInfo>("connect", { wiki }),
-  login: (username: string, password: string) => invoke<UserInfo>("login", { username, password }),
+  login: (username: string, password: string) => invoke<Login>("login", { username, password }),
   logout: () => invoke<void>("logout"),
   buildList: (source: PageListSource, limit: number) => invoke<string[]>("build_list", { source, limit }),
   parseTitles: (text: string) => invoke<string[]>("parse_titles", { text }),

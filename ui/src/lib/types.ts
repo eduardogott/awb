@@ -119,6 +119,27 @@ export interface UserInfo {
   editCount: number;
 }
 
+export type AccessReason =
+  | "noCheckPage"
+  | "allUsersEnabled"
+  | "allUsersUserMode"
+  | "administrator"
+  | "listedAsBot"
+  | "listedAsUser"
+  | "notListed";
+
+export interface Access {
+  allowed: boolean;
+  /** Approved for bot mode on the CheckPage and holds the `bot` right. */
+  botMode: boolean;
+  reason: AccessReason;
+}
+
+export interface Login {
+  user: UserInfo;
+  access: Access;
+}
+
 export interface Page {
   title: string;
   namespace: number;

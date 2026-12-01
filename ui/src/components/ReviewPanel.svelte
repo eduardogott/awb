@@ -125,7 +125,7 @@
       <div class="actions">
         <label class="check"><input type="checkbox" bind:checked={session.prefs.appendAutoSummary} /> Auto summary</label>
         <label class="check"><input type="checkbox" bind:checked={session.prefs.minor} /> Minor</label>
-        {#if session.user?.rights.includes("bot")}
+        {#if session.access?.botMode}
           <label class="check"><input type="checkbox" bind:checked={session.prefs.markBot} /> Bot</label>
         {/if}
         <div class="spacer"></div>

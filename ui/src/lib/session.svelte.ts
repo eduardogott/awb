@@ -1,5 +1,5 @@
 import { api, errorKind, errorMessage } from "./api";
-import type { Diff, Page, PageListSource, ProcessOptions, ProcessResult, Rule, RuleSet, SiteInfo, UserInfo } from "./types";
+import type { Access, Diff, Page, PageListSource, ProcessOptions, ProcessResult, Rule, RuleSet, SiteInfo, UserInfo } from "./types";
 
 export type ItemStatus = "pending" | "current" | "saved" | "skipped" | "error";
 
@@ -102,6 +102,7 @@ class Session {
   wiki = $state(loadString("wiki", "en.wikipedia.org"));
   site = $state<SiteInfo | null>(null);
   user = $state<UserInfo | null>(null);
+  access = $state<Access | null>(null);
   connecting = $state(false);
 
   // Configuration (persisted by App.svelte)
@@ -182,9 +183,11 @@ class Session {
 
   async login(username: string, password: string) {
     if (!this.site) await this.connect();
-    this.user = await api.login(username, password);
-    if (!this.user.rights.includes("bot")) this.prefs.markBot = false;
-    this.notify("success", `Logged in as ${this.user.name}`);
+    const { user, access } = await api.login(username, password);
+    this.user = user;
+    this.access = access;
+    if (!access.botMode) this.prefs.markBot = false;
+    this.notify("success", `Logged in as ${user.name} (${describeAccess(access)})`);
   }
 
   async logout() {
@@ -192,6 +195,7 @@ class Session {
       await api.logout();
     } finally {
       this.user = null;
+      this.access = null;
       this.notify("info", "Logged out");
     }
   }
@@ -360,7 +364,10 @@ class Session {
         await this.open(index);
       } else {
         this.notify("error", `${page.title}: ${errorMessage(e)}`);
-        if (errorKind(e) === "notLoggedIn") this.user = null;
+        if (errorKind(e) === "notLoggedIn") {
+          this.user = null;
+          this.access = null;
+        }
       }
       return;
     } finally {
@@ -375,6 +382,24 @@ class Session {
     this.setStatus(this.currentIndex, "skipped", note);
     if (this.running) await this.advance();
     else this.clearPage();
+  }
+}
+
+export function describeAccess(a: Access): string {
+  switch (a.reason) {
+    case "noCheckPage":
+      return "this wiki requires no AWB approval";
+    case "allUsersEnabled":
+    case "allUsersUserMode":
+      return "AWB is open to all users here";
+    case "administrator":
+      return "approved as administrator";
+    case "listedAsBot":
+      return "approved bot";
+    case "listedAsUser":
+      return "approved on the AWB CheckPage";
+    case "notListed":
+      return "not approved";
   }
 }
 

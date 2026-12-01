@@ -27,6 +27,10 @@ pub enum Error {
     #[error("you must be logged in to do this")]
     NotLoggedIn,
 
+    /// The account is not approved on the wiki's AutoWikiBrowser CheckPage.
+    #[error("{0}")]
+    NotAuthorized(String),
+
     #[error("the edit was not saved: {0}")]
     EditFailed(String),
 
@@ -59,6 +63,7 @@ impl Error {
             Error::Api { .. } => "api",
             Error::LoginFailed(_) => "login",
             Error::NotLoggedIn => "notLoggedIn",
+            Error::NotAuthorized(_) => "notAuthorized",
             Error::EditFailed(_) => "edit",
             Error::Rules(_) => "rules",
         }
