@@ -1,0 +1,20 @@
+[workspace]
+resolver = "3"
+members = ["crates/awb-core", "src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+repository = "https://github.com/eduardogott/awb"
+
+[workspace.dependencies]
+awb-core = { path = "crates/awb-core" }
+fancy-regex = "0.20"
+reqwest = { version = "0.13", features = ["json", "form", "query", "cookies", "gzip", "brotli"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+similar = { version = "3", features = ["inline", "unicode"] }
+thiserror = "2"
+tokio = { version = "1", features = ["time", "sync"] }
+url = { version = "2", features = ["serde"] }

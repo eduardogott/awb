@@ -1,0 +1,30 @@
+//! Tauri shell: thin async commands over `awb-core`.
+
+mod commands;
+
+use commands::AppState;
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .manage(AppState::default())
+        .invoke_handler(tauri::generate_handler![
+            commands::connect,
+            commands::login,
+            commands::logout,
+            commands::build_list,
+            commands::parse_titles,
+            commands::load_page,
+            commands::preview,
+            commands::diff_texts,
+            commands::validate_rule,
+            commands::save_page,
+            commands::read_ruleset,
+            commands::write_ruleset,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running awb-rs");
+}

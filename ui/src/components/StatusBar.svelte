@@ -1,0 +1,93 @@
+<script lang="ts">
+  import { session } from "../lib/session.svelte";
+
+  let showLog = $state(false);
+  const last = $derived(session.log.at(-1));
+</script>
+
+<footer>
+  <span><strong>{session.counts.pending}</strong> <span class="muted">to do</span></span>
+  <span class="ok"><strong>{session.counts.saved}</strong> <span class="muted">saved</span></span>
+  <span><strong>{session.counts.skipped}</strong> <span class="muted">skipped</span></span>
+  {#if session.counts.error}
+    <span class="danger"><strong>{session.counts.error}</strong> <span class="muted">failed</span></span>
+  {/if}
+  {#if session.editRate > 0}
+    <span class="muted">{session.editRate.toFixed(1)} edits/min</span>
+  {/if}
+  <div class="spacer"></div>
+  {#if last}
+    <button class="last {last.level}" onclick={() => (showLog = !showLog)} title="Show activity log">
+      {last.text}
+    </button>
+  {/if}
+
+  {#if showLog}
+    <div class="log mono">
+      {#each [...session.log].reverse() as entry, i (i)}
+        <div class={entry.level}>
+          <span class="faint">{entry.time.toLocaleTimeString()}</span>
+          {entry.text}
+        </div>
+      {/each}
+    </div>
+  {/if}
+</footer>
+
+<style>
+  footer {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 4px 14px;
+    font-size: 12px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .last {
+    max-width: 50%;
+    border: 0;
+    background: none;
+    padding: 0;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text-muted);
+  }
+
+  .ok strong,
+  .success {
+    color: var(--ok);
+  }
+
+  .danger strong,
+  .error {
+    color: var(--danger);
+  }
+
+  .warn {
+    color: var(--warn);
+  }
+
+  .log {
+    position: absolute;
+    right: 10px;
+    bottom: calc(100% + 6px);
+    width: min(560px, 90vw);
+    max-height: 300px;
+    overflow: auto;
+    padding: 8px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    z-index: 10;
+  }
+
+  .log div {
+    padding: 2px 0;
+  }
+</style>
