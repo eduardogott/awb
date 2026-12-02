@@ -148,6 +148,12 @@ pub struct Page {
     pub base_timestamp: Option<String>,
     /// Server time at load (`starttimestamp` on save).
     pub start_timestamp: Option<String>,
+    /// Categories the page is in (including those added by templates).
+    #[serde(default)]
+    pub categories: Vec<String>,
+    /// Templates transcluded on the page.
+    #[serde(default)]
+    pub templates: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -391,10 +397,12 @@ impl MwClient {
         let body = self
             .get(vec![
                 ("action", "query".into()),
-                ("prop", "revisions|info".into()),
+                ("prop", "revisions|info|categories|templates".into()),
                 ("titles", title.to_owned()),
                 ("rvprop", "ids|timestamp|content".into()),
                 ("rvslots", "main".into()),
+                ("cllimit", "max".into()),
+                ("tllimit", "max".into()),
                 ("curtimestamp", "1".into()),
             ])
             .await?;
@@ -624,6 +632,10 @@ pub(crate) fn api_error(body: &Value) -> Option<Error> {
     })
 }
 
+fn titles_of(v: &Value) -> Vec<String> {
+    v.as_array().into_iter().flatten().filter_map(|i| i["title"].as_str().map(str::to_owned)).collect()
+}
+
 fn strings(v: &Value) -> Vec<String> {
     v.as_array().into_iter().flatten().filter_map(|s| s.as_str().map(str::to_owned)).collect()
 }
@@ -694,6 +706,8 @@ pub(crate) fn parse_page(body: &Value) -> Result<Page> {
         revision_id: rev.and_then(|r| r["revid"].as_u64()),
         base_timestamp: rev.and_then(|r| r["timestamp"].as_str()).map(str::to_owned),
         start_timestamp: body["curtimestamp"].as_str().map(str::to_owned),
+        categories: titles_of(&page["categories"]),
+        templates: titles_of(&page["templates"]),
     })
 }
 
@@ -753,6 +767,8 @@ mod tests {
             "curtimestamp": "2026-12-01T12:00:00Z",
             "query": {"pages": [{
                 "pageid": 1, "ns": 0, "title": "Foo", "redirect": false,
+                "categories": [{"ns": 14, "title": "Categoria:Cidades"}],
+                "templates": [{"ns": 10, "title": "Predefinição:Info"}],
                 "revisions": [{"revid": 42, "timestamp": "2026-11-30T10:00:00Z",
                     "slots": {"main": {"contentmodel": "wikitext", "content": "Hello"}}}]
             }]}
@@ -762,6 +778,8 @@ mod tests {
         assert_eq!((p.content.as_str(), p.revision_id), ("Hello", Some(42)));
         assert_eq!(p.base_timestamp.as_deref(), Some("2026-11-30T10:00:00Z"));
         assert_eq!(p.start_timestamp.as_deref(), Some("2026-12-01T12:00:00Z"));
+        assert_eq!(p.categories, vec!["Categoria:Cidades"]);
+        assert_eq!(p.templates, vec!["Predefinição:Info"]);
 
         let missing = parse_page(&json!({"query": {"pages": [{"ns": 0, "title": "Nope", "missing": true}]}})).unwrap();
         assert!(!missing.exists);

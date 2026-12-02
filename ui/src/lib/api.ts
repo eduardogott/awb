@@ -8,6 +8,7 @@ import type {
   EditResult,
   Login,
   Page,
+  PageContext,
   PageListSource,
   ProcessOptions,
   ProcessResult,
@@ -24,8 +25,8 @@ export const api = {
   buildList: (source: PageListSource, limit: number) => invoke<string[]>("build_list", { source, limit }),
   parseTitles: (text: string) => invoke<string[]>("parse_titles", { text }),
   loadPage: (title: string) => invoke<Page>("load_page", { title }),
-  preview: (text: string, rules: RuleSet, options: ProcessOptions) =>
-    invoke<ProcessResult>("preview", { text, rules, options }),
+  preview: (text: string, rules: RuleSet, options: ProcessOptions, context: PageContext | null) =>
+    invoke<ProcessResult>("preview", { text, rules, options, context }),
   diffTexts: (old: string, next: string, context?: number) => invoke<Diff>("diff_texts", { old, new: next, context }),
   validateRule: (rule: Rule) => invoke<RuleError | null>("validate_rule", { rule }),
   savePage: (request: EditRequest) => invoke<EditResult>("save_page", { request }),

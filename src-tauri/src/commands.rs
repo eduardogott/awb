@@ -1,7 +1,7 @@
 use awb_core::api::{ClientConfig, EditRequest, EditResult, Login, MwClient, Page, SiteInfo};
 use awb_core::diff::Diff;
 use awb_core::pagelist::PageListSource;
-use awb_core::process::{ProcessOptions, ProcessResult};
+use awb_core::process::{PageContext, ProcessOptions, ProcessResult};
 use awb_core::rules::{Rule, RuleError, RuleSet};
 use awb_core::{Error, ErrorPayload};
 use serde::Serialize;
@@ -78,8 +78,14 @@ pub async fn load_page(state: State<'_, AppState>, title: String) -> CmdResult<P
 /// Run the rule pipeline. Off the main thread so heavy regexes on long
 /// pages never freeze the window.
 #[tauri::command]
-pub async fn preview(text: String, rules: RuleSet, options: ProcessOptions) -> CmdResult<ProcessResult> {
-    tokio::task::spawn_blocking(move || awb_core::process::process(&text, &rules, &options))
+pub async fn preview(
+    text: String,
+    rules: RuleSet,
+    options: ProcessOptions,
+    context: Option<PageContext>,
+) -> CmdResult<ProcessResult> {
+    let context = context.unwrap_or_default();
+    tokio::task::spawn_blocking(move || awb_core::process::process(&text, &rules, &options, &context))
         .await
         .map_err(|e| CommandError::msg("internal", e.to_string()))
 }

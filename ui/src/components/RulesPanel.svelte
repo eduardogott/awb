@@ -113,6 +113,23 @@
         <legend>{t("options.skip")}</legend>
         <label class="check"><input type="checkbox" bind:checked={session.options.skip.ifNoChange} /> {t("options.skipNoChange")}</label>
         <label class="check"><input type="checkbox" bind:checked={session.options.skip.ifWhitespaceOnly} /> {t("options.skipWhitespace")}</label>
+        <label class="check"><input type="checkbox" bind:checked={session.options.skip.ifInUse} /> {t("options.skipInUse")}</label>
+        {#if session.options.skip.ifInUse}
+          <label class="field sub">
+            <span>{t("options.inUseTemplates")}</span>
+            <input
+              type="text"
+              value={session.options.skip.inUseTemplates.join(", ")}
+              onchange={(e) =>
+                (session.options.skip.inUseTemplates = e.currentTarget.value
+                  .split(",")
+                  .map((s) => s.trim())
+                  .filter(Boolean))}
+              spellcheck="false"
+            />
+          </label>
+        {/if}
+        <label class="check"><input type="checkbox" bind:checked={session.options.skip.respectBots} /> {t("options.respectBots")}</label>
         <label class="check"><input type="checkbox" bind:checked={session.prefs.skipRedirects} /> {t("options.skipRedirects")}</label>
         <label class="check"><input type="checkbox" bind:checked={session.prefs.skipMissing} /> {t("options.skipMissing")}</label>
         <label class="field">
@@ -229,6 +246,10 @@
     font-weight: 600;
     font-size: 12px;
     color: var(--text-muted);
+  }
+
+  .field.sub {
+    margin-left: 22px;
   }
 
   .field input[type="number"] {

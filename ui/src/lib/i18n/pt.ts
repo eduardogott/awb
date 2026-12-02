@@ -156,6 +156,9 @@ export const pt: Messages = {
   "options.skip": "Pular páginas sozinho",
   "options.skipNoChange": "Quando as regras não mudam nada",
   "options.skipWhitespace": "Quando só mudam espaços",
+  "options.skipInUse": "Páginas com aviso de “em uso”",
+  "options.inUseTemplates": "Predefinições de “em uso” (separadas por vírgula)",
+  "options.respectBots": "Páginas que excluem robôs ({{nobots}}, {{bots|deny=…}})",
   "options.skipRedirects": "Redirecionamentos",
   "options.skipMissing": "Páginas que não existem",
   "options.skipIfMatches": "…se a página contiver (expressão regular)",
@@ -195,6 +198,8 @@ export const pt: Messages = {
   // Motivos para pular
   "skip.noChange": "sem alterações",
   "skip.whitespaceOnly": "só mudam espaços",
+  "skip.inUse": "em uso ({{{template}}})",
+  "skip.botsDenied": "excluída por {template}",
   "skip.contains": "contém /{pattern}/",
   "skip.doesNotContain": "não contém /{pattern}/",
   "skip.protected": "uma regra estragaria uma região protegida",

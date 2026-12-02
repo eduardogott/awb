@@ -1,6 +1,6 @@
 import { api, errorKind, errorMessage } from "./api";
 import { t, tn } from "./i18n/index.svelte";
-import type { Access, Diff, Page, PageListSource, ProcessOptions, ProcessResult, Rule, RuleSet, SiteInfo, UserInfo } from "./types";
+import type { Access, Diff, Page, PageContext, PageListSource, ProcessOptions, ProcessResult, Rule, RuleSet, SiteInfo, UserInfo } from "./types";
 
 export type ItemStatus = "pending" | "current" | "saved" | "skipped" | "error";
 
@@ -19,10 +19,24 @@ export interface LogEntry {
 
 const STORAGE_PREFIX = "awb-rs:";
 
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+/** Stored values over defaults, merging nested objects so new settings get their defaults. */
+function merge<T>(fallback: T, stored: unknown): T {
+  if (!isPlainObject(fallback) || !isPlainObject(stored)) return (stored ?? fallback) as T;
+  const out: Record<string, unknown> = { ...fallback };
+  for (const [k, v] of Object.entries(stored)) {
+    out[k] = k in fallback ? merge((fallback as Record<string, unknown>)[k], v) : v;
+  }
+  return out as T;
+}
+
 function load<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(STORAGE_PREFIX + key);
-    return raw ? { ...fallback, ...JSON.parse(raw) } : fallback;
+    return raw ? merge(fallback, JSON.parse(raw)) : fallback;
   } catch {
     return fallback;
   }
@@ -75,7 +89,15 @@ function defaultRuleset(): RuleSet {
 function defaultOptions(): ProcessOptions {
   return {
     protect: { comments: true, nowiki: true, code: true, math: true },
-    skip: { ifNoChange: true, ifWhitespaceOnly: false, ifContains: null, ifNotContains: null },
+    skip: {
+      ifNoChange: true,
+      ifInUse: true,
+      inUseTemplates: ["Em uso", "Emuso", "Em edição", "Em construção", "In use", "Inuse", "In creation", "Under construction"],
+      respectBots: true,
+      ifWhitespaceOnly: false,
+      ifContains: null,
+      ifNotContains: null,
+    },
     diffContext: 3,
   };
 }
@@ -159,6 +181,16 @@ class Session {
   canSave = $derived(
     !!this.user && !!this.page && !!this.result && this.busy === null && this.currentText !== this.page.content,
   );
+
+  contextFor(page: Page): PageContext {
+    return {
+      title: page.title,
+      namespace: page.namespace,
+      categories: page.categories ?? [],
+      templates: page.templates ?? [],
+      username: this.user?.name ?? null,
+    };
+  }
 
   notify(level: LogEntry["level"], text: string) {
     this.log = [...this.log.slice(-199), { time: new Date(), level, text }];
@@ -297,7 +329,7 @@ class Session {
         this.setStatus(index, "skipped", t("note.redirect"));
         return false;
       }
-      const result = await api.preview(page.content, $state.snapshot(this.ruleset), $state.snapshot(this.options));
+      const result = await api.preview(page.content, $state.snapshot(this.ruleset), $state.snapshot(this.options), this.contextFor(page));
       if (result.skip && this.running) {
         this.setStatus(index, "skipped", describeSkip(result.skip));
         return false;
@@ -319,7 +351,7 @@ class Session {
     const page = this.page;
     if (!page || this.editedText !== null) return;
     try {
-      const result = await api.preview(page.content, $state.snapshot(this.ruleset), $state.snapshot(this.options));
+      const result = await api.preview(page.content, $state.snapshot(this.ruleset), $state.snapshot(this.options), this.contextFor(page));
       if (this.page === page) this.result = result;
     } catch (e) {
       this.notify("error", t("log.previewFailed", { error: errorMessage(e) }));
@@ -410,6 +442,10 @@ export function describeSkip(s: NonNullable<ProcessResult["skip"]>): string {
       return t("skip.noChange");
     case "whitespaceOnly":
       return t("skip.whitespaceOnly");
+    case "inUse":
+      return t("skip.inUse", { template: s.template });
+    case "botsDenied":
+      return t("skip.botsDenied", { template: s.template });
     case "contains":
       return t("skip.contains", { pattern: s.pattern });
     case "doesNotContain":

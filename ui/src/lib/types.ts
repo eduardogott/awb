@@ -43,6 +43,9 @@ export interface ProtectOptions {
 
 export interface SkipOptions {
   ifNoChange: boolean;
+  ifInUse: boolean;
+  inUseTemplates: string[];
+  respectBots: boolean;
   ifWhitespaceOnly: boolean;
   ifContains: string | null;
   ifNotContains: string | null;
@@ -57,6 +60,8 @@ export interface ProcessOptions {
 export type SkipReason =
   | { kind: "noChange" }
   | { kind: "whitespaceOnly" }
+  | { kind: "inUse"; template: string }
+  | { kind: "botsDenied"; template: string }
   | { kind: "contains"; pattern: string }
   | { kind: "doesNotContain"; pattern: string }
   | { kind: "protectedRegionDamaged"; message: string };
@@ -140,6 +145,14 @@ export interface Login {
   access: Access;
 }
 
+export interface PageContext {
+  title: string;
+  namespace: number;
+  categories: string[];
+  templates: string[];
+  username: string | null;
+}
+
 export interface Page {
   title: string;
   namespace: number;
@@ -150,6 +163,8 @@ export interface Page {
   revisionId: number | null;
   baseTimestamp: string | null;
   startTimestamp: string | null;
+  categories: string[];
+  templates: string[];
 }
 
 export interface EditRequest {

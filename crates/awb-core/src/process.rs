@@ -4,22 +4,56 @@
 //! keystroke in the rule editor for a live preview.
 
 use crate::diff::{self, Diff};
+use crate::exclusion;
 use crate::protect::{Masked, ProtectOptions};
 use crate::rules::{CompiledRuleSet, RuleError, RuleHit, RuleSet};
 use fancy_regex::Regex;
 use serde::{Deserialize, Serialize};
 
+/// What the pipeline knows about the page being processed.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct PageContext {
+    pub title: String,
+    pub namespace: i32,
+    /// Categories as returned by the API (with namespace prefix).
+    pub categories: Vec<String>,
+    /// Templates transcluded on the page (with namespace prefix).
+    pub templates: Vec<String>,
+    /// The logged-in account, for `{{bots|deny=…}}`.
+    pub username: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct SkipOptions {
     /// Skip when the rules change nothing.
     pub if_no_change: bool,
+    /// Skip pages carrying an "in use" banner (see `in_use_templates`).
+    pub if_in_use: bool,
+    pub in_use_templates: Vec<String>,
+    /// Honour `{{nobots}}` and `{{bots|allow=…|deny=…}}`.
+    pub respect_bots: bool,
     /// Skip when the only changes are whitespace.
     pub if_whitespace_only: bool,
     /// Skip when the original text matches this regex.
     pub if_contains: Option<String>,
     /// Skip when the original text does not match this regex.
     pub if_not_contains: Option<String>,
+}
+
+impl Default for SkipOptions {
+    fn default() -> Self {
+        SkipOptions {
+            if_no_change: true,
+            if_in_use: true,
+            in_use_templates: exclusion::DEFAULT_IN_USE_TEMPLATES.iter().map(|s| s.to_string()).collect(),
+            respect_bots: true,
+            if_whitespace_only: false,
+            if_contains: None,
+            if_not_contains: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -33,11 +67,7 @@ pub struct ProcessOptions {
 
 impl Default for ProcessOptions {
     fn default() -> Self {
-        ProcessOptions {
-            protect: ProtectOptions::default(),
-            skip: SkipOptions { if_no_change: true, ..SkipOptions::default() },
-            diff_context: 3,
-        }
+        ProcessOptions { protect: ProtectOptions::default(), skip: SkipOptions::default(), diff_context: 3 }
     }
 }
 
@@ -46,6 +76,12 @@ impl Default for ProcessOptions {
 pub enum SkipReason {
     NoChange,
     WhitespaceOnly,
+    InUse {
+        template: String,
+    },
+    BotsDenied {
+        template: String,
+    },
     Contains {
         pattern: String,
     },
@@ -74,12 +110,17 @@ pub struct ProcessResult {
 }
 
 /// Run `rules` over `text` with `opts`.
-pub fn process(text: &str, rules: &RuleSet, opts: &ProcessOptions) -> ProcessResult {
+pub fn process(text: &str, rules: &RuleSet, opts: &ProcessOptions, ctx: &PageContext) -> ProcessResult {
     let compiled = CompiledRuleSet::compile(rules);
-    process_compiled(text, &compiled, opts)
+    process_compiled(text, &compiled, opts, ctx)
 }
 
-pub fn process_compiled(text: &str, rules: &CompiledRuleSet, opts: &ProcessOptions) -> ProcessResult {
+pub fn process_compiled(
+    text: &str,
+    rules: &CompiledRuleSet,
+    opts: &ProcessOptions,
+    ctx: &PageContext,
+) -> ProcessResult {
     let masked = Masked::new(text, opts.protect);
     let (edited, hits) = rules.apply(&masked.text);
     let mut skip = None;
@@ -93,7 +134,7 @@ pub fn process_compiled(text: &str, rules: &CompiledRuleSet, opts: &ProcessOptio
     let changed = new_text != text;
 
     if skip.is_none() {
-        skip = skip_reason(text, &new_text, changed, &opts.skip);
+        skip = skip_reason(text, &new_text, changed, &opts.skip, ctx);
     }
 
     ProcessResult {
@@ -108,7 +149,17 @@ pub fn process_compiled(text: &str, rules: &CompiledRuleSet, opts: &ProcessOptio
     }
 }
 
-fn skip_reason(old: &str, new: &str, changed: bool, opts: &SkipOptions) -> Option<SkipReason> {
+fn skip_reason(old: &str, new: &str, changed: bool, opts: &SkipOptions, ctx: &PageContext) -> Option<SkipReason> {
+    if opts.respect_bots
+        && let Some(template) = exclusion::bots_denied(old, ctx.username.as_deref())
+    {
+        return Some(SkipReason::BotsDenied { template });
+    }
+    if opts.if_in_use
+        && let Some(template) = exclusion::in_use_template(old, &opts.in_use_templates)
+    {
+        return Some(SkipReason::InUse { template });
+    }
     let matches = |pattern: &str| Regex::new(pattern).ok().and_then(|re| re.is_match(old).ok()).unwrap_or(false);
     if let Some(p) = opts.if_contains.as_deref().filter(|p| !p.is_empty())
         && matches(p)
@@ -166,7 +217,12 @@ mod tests {
     #[test]
     fn end_to_end_with_protection_and_summary() {
         let text = "teh cat. <!-- teh --> teh  dog\n";
-        let r = process(text, &set(&[("typo", "teh", "the"), ("spaces", "  +", " ")]), &ProcessOptions::default());
+        let r = process(
+            text,
+            &set(&[("typo", "teh", "the"), ("spaces", "  +", " ")]),
+            &ProcessOptions::default(),
+            &PageContext::default(),
+        );
         assert_eq!(r.new_text, "the cat. <!-- teh --> the dog\n");
         assert!(r.changed && r.skip.is_none());
         assert_eq!(r.auto_summary, "typo (2×), spaces");
@@ -176,7 +232,7 @@ mod tests {
 
     #[test]
     fn skips_when_nothing_changes() {
-        let r = process("fine", &set(&[("t", "teh", "the")]), &ProcessOptions::default());
+        let r = process("fine", &set(&[("t", "teh", "the")]), &ProcessOptions::default(), &PageContext::default());
         assert_eq!(r.skip, Some(SkipReason::NoChange));
         assert!(r.diff.is_empty());
     }
@@ -184,19 +240,38 @@ mod tests {
     #[test]
     fn skip_conditions() {
         let mut opts = ProcessOptions::default();
-        opts.skip.if_contains = Some(r"\{\{[Ii]n use".into());
-        let r = process("{{In use}} teh", &set(&[("t", "teh", "the")]), &opts);
+        opts.skip.if_contains = Some(r"\{\{[Ss]emi-protegida".into());
+        let r = process("{{Semi-protegida}} teh", &set(&[("t", "teh", "the")]), &opts, &PageContext::default());
         assert!(matches!(r.skip, Some(SkipReason::Contains { .. })));
 
         let mut opts = ProcessOptions::default();
         opts.skip.if_whitespace_only = true;
-        let r = process("a  b", &set(&[("t", "  ", " ")]), &opts);
+        let r = process("a  b", &set(&[("t", "  ", " ")]), &opts, &PageContext::default());
         assert_eq!(r.skip, Some(SkipReason::WhitespaceOnly));
     }
 
     #[test]
+    fn in_use_and_bots_are_skipped_by_default() {
+        let rules = set(&[("t", "teh", "the")]);
+        let r = process("{{Em uso}} teh", &rules, &ProcessOptions::default(), &PageContext::default());
+        assert_eq!(r.skip, Some(SkipReason::InUse { template: "Em uso".into() }));
+        let ctx = PageContext { username: Some("Eduardo".into()), ..PageContext::default() };
+        let r = process("{{bots|deny=Eduardo}} teh", &rules, &ProcessOptions::default(), &ctx);
+        assert!(matches!(r.skip, Some(SkipReason::BotsDenied { .. })));
+        let mut opts = ProcessOptions::default();
+        opts.skip.if_in_use = false;
+        opts.skip.respect_bots = false;
+        assert!(process("{{nobots}}{{Em uso}} teh", &rules, &opts, &ctx).skip.is_none());
+    }
+
+    #[test]
     fn damaging_a_protected_region_is_refused() {
-        let r = process("a <!-- x --> b", &set(&[("greedy", "a.*b", "z")]), &ProcessOptions::default());
+        let r = process(
+            "a <!-- x --> b",
+            &set(&[("greedy", "a.*b", "z")]),
+            &ProcessOptions::default(),
+            &PageContext::default(),
+        );
         assert!(matches!(r.skip, Some(SkipReason::ProtectedRegionDamaged { .. })));
         assert_eq!(r.new_text, "a <!-- x --> b");
         assert!(!r.changed);

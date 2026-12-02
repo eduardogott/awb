@@ -156,6 +156,9 @@ export const en = {
   "options.skip": "Skip pages automatically",
   "options.skipNoChange": "When rules change nothing",
   "options.skipWhitespace": "When only whitespace changes",
+  "options.skipInUse": "Pages with an “in use” banner",
+  "options.inUseTemplates": "“In use” templates (comma-separated)",
+  "options.respectBots": "Pages that exclude bots ({{nobots}}, {{bots|deny=…}})",
   "options.skipRedirects": "Redirects",
   "options.skipMissing": "Pages that don't exist",
   "options.skipIfMatches": "…if the page matches (regex)",
@@ -195,6 +198,8 @@ export const en = {
   // Skip reasons
   "skip.noChange": "no changes",
   "skip.whitespaceOnly": "whitespace-only changes",
+  "skip.inUse": "in use ({{{template}}})",
+  "skip.botsDenied": "excluded by {template}",
   "skip.contains": "contains /{pattern}/",
   "skip.doesNotContain": "missing /{pattern}/",
   "skip.protected": "a rule would damage a protected region",

@@ -8,6 +8,7 @@
 //! * [`rules`]: find-and-replace rules using `fancy-regex`
 //! * [`protect`]: keep rules away from comments, `<nowiki>`, code, math
 //! * [`process`]: the per-page pipeline producing new text and a diff
+//! * [`exclusion`]: "in use" banners and `{{bots}}`/`{{nobots}}`
 //! * [`diff`]: line diffs with word-level emphasis
 //! * [`pagelist`]: page list sources and title cleanup
 
@@ -15,6 +16,7 @@ pub mod access;
 pub mod api;
 pub mod diff;
 mod error;
+pub mod exclusion;
 pub mod pagelist;
 pub mod process;
 pub mod protect;
