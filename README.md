@@ -121,8 +121,21 @@ To release:
    `TAURI_SIGNING_PRIVATE_KEY` (the private key file's contents) and
    `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. The matching public key is in `src-tauri/tauri.conf.json`.
    Without the secrets, releases still build — just without update files.
-4. Update the wiki page ([Usuário:Hyperxzy/awb-rs](https://pt.wikipedia.org/wiki/Usu%C3%A1rio:Hyperxzy/awb-rs))
-   from `wiki/awb-rs.wiki`.
+4. The wiki page ([Usuário:Hyperxzy/awb-rs](https://pt.wikipedia.org/wiki/Usu%C3%A1rio:Hyperxzy/awb-rs))
+   is published from `wiki/awb-rs.wiki` by the *Wiki* workflow, like AjustesPlus and Atalaia.
+
+### Publishing the wiki page
+
+The *Wiki* workflow publishes `wiki/awb-rs.wiki` with a bot password (`npm run wiki:publish`):
+
+- on every push to `main` that changes the page, when the repository variable
+  `PUBLICAR_NA_WIKI` is `sim`; or by hand with *Run workflow* › *Publicar na wiki* (with *Só simular*
+  to preview).
+- It needs the secrets `WIKI_BOT_USER` (e.g. `Hyperxzy@awb-rs`) and `WIKI_BOT_PASSWORD`, from a bot
+  password with *Edit existing pages* and *Create, edit, and move pages*. It runs in the `wiki`
+  environment, which can require approval (Settings › Environments › wiki).
+- If someone edited the page on the wiki, it is not overwritten: bring the change into
+  `wiki/awb-rs.wiki`, or run the workflow with *Substituir a página mesmo se editada na wiki*.
 
 ## Logging in
 

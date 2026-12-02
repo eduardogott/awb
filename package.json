@@ -10,7 +10,8 @@
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "tauri": "tauri",
     "version:check": "node scripts/version.mjs check",
-    "version:bump": "node scripts/version.mjs bump"
+    "version:bump": "node scripts/version.mjs bump",
+    "wiki:publish": "node scripts/publish-wiki.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",

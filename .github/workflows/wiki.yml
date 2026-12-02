@@ -1,0 +1,78 @@
+# Publica wiki/awb-rs.wiki em Usuário:Hyperxzy/awb-rs (mesmo esquema do
+# AjustesPlus e do Atalaia).
+#
+# A publicação roda num trabalho separado, no ambiente "wiki" (que pode exigir
+# aprovação em Settings › Environments › wiki), só quando:
+#   - há push no main que muda a página e a variável do repositório
+#     PUBLICAR_NA_WIKI vale "sim"; ou
+#   - pelo "Run workflow", com "Publicar na wiki" marcado.
+# Usa a senha de robô dos segredos WIKI_BOT_USER e WIKI_BOT_PASSWORD (sem eles,
+# a publicação é pulada). A página não é substituída se a última edição dela
+# foi feita por alguém na wiki, a menos que "Substituir…" esteja marcado.
+name: Wiki
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'wiki/**'
+      - 'scripts/publish-wiki.mjs'
+      - '.github/workflows/wiki.yml'
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: 'Publicar na wiki'
+        type: boolean
+        default: false
+      simular:
+        description: 'Só simular (mostra o que mudaria, sem editar)'
+        type: boolean
+        default: false
+      forcar_doc:
+        description: 'Substituir a página mesmo se editada na wiki'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wiki-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Versões batem (incluindo a da página)
+        run: npm run version:check
+
+  publicar:
+    needs: verificar
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'push' && vars.PUBLICAR_NA_WIKI == 'sim') ||
+       (github.event_name == 'workflow_dispatch' && inputs.publicar))
+    runs-on: ubuntu-latest
+    environment: wiki
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Publicar na wiki
+        env:
+          WIKI_BOT_USER: ${{ secrets.WIKI_BOT_USER }}
+          WIKI_BOT_PASSWORD: ${{ secrets.WIKI_BOT_PASSWORD }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.simular }}
+          FORCE_DOC: ${{ github.event_name == 'workflow_dispatch' && inputs.forcar_doc }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          versao=$(node -p "require('./package.json').version")
+          titulo=$(printf '%s' "$COMMIT_MSG" | head -n1 | cut -c1-150)
+          export WIKI_SUMMARY="Atualização do awb-rs $versao (GitHub ${GITHUB_SHA::7}${titulo:+: $titulo})"
+          npm run wiki:publish

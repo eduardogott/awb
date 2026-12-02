@@ -32,6 +32,7 @@ Nunca publique senhas de robô, nem trechos do chaveiro do sistema, em issues ou
 - **Textos:** todo texto da interface vai em `ui/src/lib/i18n/` (`en.ts` e `pt.ts`) e é usado com `t("chave")`. Uma chave nova precisa existir nos dois idiomas — a verificação de tipos falha se faltar.
 - **Ajustes gerais:** cada ajuste é uma função pura em `crates/awb-core/src/genfixes/`, com nome, descrição e testes de antes e depois. Ajustes que dependem de convenção local ficam desligados fora das wikis em que valem.
 - **Idioma:** o código e os comentários estão em inglês; o histórico de versões, a documentação da wiki e estas instruções, em português.
+- **Página da wiki:** edite `wiki/awb-rs.wiki` no repositório, não na wiki; o workflow *Wiki* publica a página a partir dele.
 - **Versão e histórico:** toda mudança visível ganha uma entrada no [CHANGELOG.md](CHANGELOG.md). Para subir a versão, use `npm run version:bump -- X.Y.Z` (veja o [README](README.md#versioning)).
 
 ## Licença

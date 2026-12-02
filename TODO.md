@@ -15,7 +15,6 @@ implemented only when explicitly green-lit.
 - [ ] OAuth 2 login.
 - [ ] Per-wiki profiles (URL, account, summary, rule set and fixes in one click).
 - [ ] Command-line tool on top of `awb-core` for headless runs.
-- [ ] Publish the wiki page from CI (like AjustesPlus and Atalaia).
 
 ## Done in 0.2.0
 
@@ -36,6 +35,7 @@ implemented only when explicitly green-lit.
 - [x] Skip "in use" pages and `{{bots}}`/`{{nobots}}` exclusions by default.
 - [x] Save the bot password in the system keychain.
 - [x] Remember the page list across restarts.
+- [x] Publish the wiki page from CI (like AjustesPlus and Atalaia).
 
 ## Done in 0.1.0
 
