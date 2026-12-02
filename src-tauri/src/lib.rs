@@ -11,6 +11,8 @@ pub fn run() {
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .manage(AppState::default())
         .invoke_handler(tauri::generate_handler![
             commands::connect,
@@ -32,6 +34,7 @@ pub fn run() {
             commands::save_page,
             commands::read_ruleset,
             commands::write_ruleset,
+            commands::write_text_file,
             commands::import_awb_settings,
             storage::store_read,
             storage::store_write,

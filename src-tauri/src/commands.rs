@@ -216,6 +216,12 @@ pub async fn read_ruleset(path: String) -> CmdResult<RuleSet> {
     Ok(RuleSet::from_json(&json)?)
 }
 
+/// Write a text file the user chose in a save dialog (reports, exports).
+#[tauri::command]
+pub async fn write_text_file(path: String, contents: String) -> CmdResult<()> {
+    tokio::fs::write(&path, contents).await.map_err(|e| CommandError::msg("io", e.to_string()))
+}
+
 /// Read and convert an AutoWikiBrowser settings file.
 #[tauri::command]
 pub async fn import_awb_settings(path: String) -> CmdResult<awb_core::awb_import::ImportedSettings> {

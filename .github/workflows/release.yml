@@ -76,12 +76,28 @@ jobs:
 
       - run: npm ci
 
+      # Signed auto-update files only when the signing key is configured
+      # (repository secrets TAURI_SIGNING_PRIVATE_KEY and
+      # TAURI_SIGNING_PRIVATE_KEY_PASSWORD); otherwise plain installers.
+      - name: Updater signing
+        shell: bash
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -n "$KEY" ]; then
+            echo "UPDATER_ARGS=--config src-tauri/tauri.updater.conf.json" >> "$GITHUB_ENV"
+          else
+            echo "::notice::No TAURI_SIGNING_PRIVATE_KEY secret: building without auto-update files"
+          fi
+
       - name: Build (and attach to the release on tags)
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          args: ${{ matrix.args }}
+          args: ${{ matrix.args }} ${{ env.UPDATER_ARGS }}
           tagName: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
           releaseName: ${{ startsWith(github.ref, 'refs/tags/v') && format('awb-rs {0}', github.ref_name) || '' }}
           releaseBody: 'See [CHANGELOG.md](https://github.com/eduardogott/awb/blob/HEAD/CHANGELOG.md) for what changed.'
