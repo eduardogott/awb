@@ -1,4 +1,5 @@
 import { api, errorKind, errorMessage } from "./api";
+import { t, tn } from "./i18n/index.svelte";
 import type { Access, Diff, Page, PageListSource, ProcessOptions, ProcessResult, Rule, RuleSet, SiteInfo, UserInfo } from "./types";
 
 export type ItemStatus = "pending" | "current" | "saved" | "skipped" | "error";
@@ -62,11 +63,11 @@ export function newRule(partial: Partial<Rule> = {}): Rule {
 
 function defaultRuleset(): RuleSet {
   return {
-    name: "Untitled rules",
+    name: t("defaults.setName"),
     description: "",
     rules: [
-      newRule({ name: "Fix “teh”", find: String.raw`\b([Tt])eh\b`, replace: "$1he" }),
-      newRule({ name: "Collapse double spaces", find: String.raw`(?<=\S) {2,}(?=\S)`, replace: " " }),
+      newRule({ name: t("defaults.fixTeh"), find: String.raw`\b([Tt])eh\b`, replace: "$1he" }),
+      newRule({ name: t("defaults.doubleSpaces"), find: String.raw`(?<=\S) {2,}(?=\S)`, replace: " " }),
     ],
   };
 }
@@ -171,10 +172,10 @@ class Session {
       this.site = await api.connect(this.wiki);
       this.user = null;
       persist("wiki", this.wiki);
-      this.notify("success", `Connected to ${this.site.siteName}`);
+      this.notify("success", t("log.connected", { site: this.site.siteName }));
     } catch (e) {
       this.site = null;
-      this.notify("error", `Could not connect: ${errorMessage(e)}`);
+      this.notify("error", t("log.connectFailed", { error: errorMessage(e) }));
       throw e;
     } finally {
       this.busy = null;
@@ -187,7 +188,7 @@ class Session {
     this.user = user;
     this.access = access;
     if (!access.botMode) this.prefs.markBot = false;
-    this.notify("success", `Logged in as ${user.name} (${describeAccess(access)})`);
+    this.notify("success", t("log.loggedIn", { user: user.name, access: describeAccess(access) }));
   }
 
   async logout() {
@@ -196,7 +197,7 @@ class Session {
     } finally {
       this.user = null;
       this.access = null;
-      this.notify("info", "Logged out");
+      this.notify("info", t("log.loggedOut"));
     }
   }
 
@@ -207,9 +208,9 @@ class Session {
     try {
       const titles = await api.buildList(source, limit);
       this.addTitles(titles, mode);
-      this.notify("info", `Added ${titles.length} page${titles.length === 1 ? "" : "s"}`);
+      this.notify("info", tn("log.added1", "log.addedMany", titles.length));
     } catch (e) {
-      this.notify("error", `List failed: ${errorMessage(e)}`);
+      this.notify("error", t("log.listFailed", { error: errorMessage(e) }));
     } finally {
       this.busy = null;
     }
@@ -237,7 +238,7 @@ class Session {
 
   start() {
     if (!this.site) {
-      this.notify("warn", "Connect to a wiki first");
+      this.notify("warn", t("log.connectFirst"));
       return;
     }
     this.running = true;
@@ -268,7 +269,7 @@ class Session {
       if (next === -1) {
         this.running = false;
         this.currentIndex = -1;
-        this.notify("success", "List finished");
+        this.notify("success", t("log.listFinished"));
         return;
       }
       if (await this.open(next)) return;
@@ -289,11 +290,11 @@ class Session {
     try {
       const page = await api.loadPage(item.title);
       if (!page.exists && this.prefs.skipMissing) {
-        this.setStatus(index, "skipped", "page does not exist");
+        this.setStatus(index, "skipped", t("note.missing"));
         return false;
       }
       if (page.redirect && this.prefs.skipRedirects) {
-        this.setStatus(index, "skipped", "redirect");
+        this.setStatus(index, "skipped", t("note.redirect"));
         return false;
       }
       const result = await api.preview(page.content, $state.snapshot(this.ruleset), $state.snapshot(this.options));
@@ -306,7 +307,7 @@ class Session {
       return true;
     } catch (e) {
       this.setStatus(index, "error", errorMessage(e));
-      this.notify("error", `${item.title}: ${errorMessage(e)}`);
+      this.notify("error", t("log.pageError", { title: item.title, error: errorMessage(e) }));
       return !this.running;
     } finally {
       this.busy = null;
@@ -321,7 +322,7 @@ class Session {
       const result = await api.preview(page.content, $state.snapshot(this.ruleset), $state.snapshot(this.options));
       if (this.page === page) this.result = result;
     } catch (e) {
-      this.notify("error", `Preview failed: ${errorMessage(e)}`);
+      this.notify("error", t("log.previewFailed", { error: errorMessage(e) }));
     }
   }
 
@@ -354,16 +355,16 @@ class Session {
         startTimestamp: page.startTimestamp,
         noCreate: page.exists,
       });
-      this.setStatus(index, "saved", res.noChange ? "no change" : undefined, res.newRevisionId ?? undefined);
+      this.setStatus(index, "saved", res.noChange ? t("note.noChange") : undefined, res.newRevisionId ?? undefined);
       this.savedTimes = [...this.savedTimes.slice(-99), Date.now()];
-      this.notify("success", `Saved ${page.title}`);
+      this.notify("success", t("log.saved", { title: page.title }));
     } catch (e) {
       this.busy = null;
       if (errorKind(e) === "editConflict") {
-        this.notify("warn", `${page.title}: edit conflict — reloaded the latest version`);
+        this.notify("warn", t("log.editConflict", { title: page.title }));
         await this.open(index);
       } else {
-        this.notify("error", `${page.title}: ${errorMessage(e)}`);
+        this.notify("error", t("log.pageError", { title: page.title, error: errorMessage(e) }));
         if (errorKind(e) === "notLoggedIn") {
           this.user = null;
           this.access = null;
@@ -377,7 +378,7 @@ class Session {
     else this.clearPage();
   }
 
-  async skip(note = "skipped manually") {
+  async skip(note = t("note.skippedManually")) {
     if (this.currentIndex < 0) return;
     this.setStatus(this.currentIndex, "skipped", note);
     if (this.running) await this.advance();
@@ -388,33 +389,33 @@ class Session {
 export function describeAccess(a: Access): string {
   switch (a.reason) {
     case "noCheckPage":
-      return "this wiki requires no AWB approval";
+      return t("access.noCheckPage");
     case "allUsersEnabled":
     case "allUsersUserMode":
-      return "AWB is open to all users here";
+      return t("access.allUsers");
     case "administrator":
-      return "approved as administrator";
+      return t("access.administrator");
     case "listedAsBot":
-      return "approved bot";
+      return t("access.bot");
     case "listedAsUser":
-      return "approved on the AWB CheckPage";
+      return t("access.user");
     case "notListed":
-      return "not approved";
+      return t("access.none");
   }
 }
 
 export function describeSkip(s: NonNullable<ProcessResult["skip"]>): string {
   switch (s.kind) {
     case "noChange":
-      return "no changes";
+      return t("skip.noChange");
     case "whitespaceOnly":
-      return "whitespace-only changes";
+      return t("skip.whitespaceOnly");
     case "contains":
-      return `contains /${s.pattern}/`;
+      return t("skip.contains", { pattern: s.pattern });
     case "doesNotContain":
-      return `missing /${s.pattern}/`;
+      return t("skip.doesNotContain", { pattern: s.pattern });
     case "protectedRegionDamaged":
-      return s.message;
+      return t("skip.protected");
   }
 }
 

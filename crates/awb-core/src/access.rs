@@ -199,6 +199,30 @@ mod tests {
     }
 
     #[test]
+    fn ptwiki_page_shapes() {
+        // Same shape as pt.wikipedia's Wikipédia:AutoWikiBrowser/Config and CheckPageJSON.
+        let config = r#"{
+            "typolink": "",
+            "allusersenabled": false,
+            "allusersenabledusermode": false,
+            "messages": [],
+            "underscoretitles": [],
+            "nogenfixes": [],
+            "noregextypofix": []
+        }"#;
+        let check = "{\n\t\"enabledusers\": [\n\t\t\"Caçador de Palavras\",\n\t\t\"Jonas kam\"\n\t],\n\t\"enabledbots\": [\n\t\t\"Alch Bot\"\n\t]\n}";
+        let a = evaluate(&user("Caçador_de_Palavras", &[], &[]), Some(check), Some(config)).unwrap();
+        assert_eq!(a.reason, AccessReason::ListedAsUser);
+        let a = evaluate(&user("Jonas kam", &[], &[]), Some(check), Some(config)).unwrap();
+        assert!(a.allowed);
+        // MediaWiki usernames are case-sensitive after the first letter.
+        let a = evaluate(&user("Jonas Kam", &[], &[]), Some(check), Some(config)).unwrap();
+        assert!(!a.allowed);
+        let a = evaluate(&user("Alch Bot", &["bot"], &["bot"]), Some(check), Some(config)).unwrap();
+        assert_eq!((a.bot_mode, a.reason), (true, AccessReason::ListedAsBot));
+    }
+
+    #[test]
     fn username_normalization() {
         assert_eq!(normalize_username(" some__user "), "Some user");
         assert_eq!(normalize_username("élan"), "Élan");

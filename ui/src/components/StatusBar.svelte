@@ -1,23 +1,24 @@
 <script lang="ts">
   import { session } from "../lib/session.svelte";
+  import { formatNumber, t, ui } from "../lib/i18n/index.svelte";
 
   let showLog = $state(false);
   const last = $derived(session.log.at(-1));
 </script>
 
 <footer>
-  <span><strong>{session.counts.pending}</strong> <span class="muted">to do</span></span>
-  <span class="ok"><strong>{session.counts.saved}</strong> <span class="muted">saved</span></span>
-  <span><strong>{session.counts.skipped}</strong> <span class="muted">skipped</span></span>
+  <span><strong>{formatNumber(session.counts.pending)}</strong> <span class="muted">{t("status.todo")}</span></span>
+  <span class="ok"><strong>{formatNumber(session.counts.saved)}</strong> <span class="muted">{t("status.saved")}</span></span>
+  <span><strong>{formatNumber(session.counts.skipped)}</strong> <span class="muted">{t("status.skipped")}</span></span>
   {#if session.counts.error}
-    <span class="danger"><strong>{session.counts.error}</strong> <span class="muted">failed</span></span>
+    <span class="danger"><strong>{formatNumber(session.counts.error)}</strong> <span class="muted">{t("status.failed")}</span></span>
   {/if}
   {#if session.editRate > 0}
-    <span class="muted">{session.editRate.toFixed(1)} edits/min</span>
+    <span class="muted">{t("status.rate", { rate: formatNumber(session.editRate, 1) })}</span>
   {/if}
   <div class="spacer"></div>
   {#if last}
-    <button class="last {last.level}" onclick={() => (showLog = !showLog)} title="Show activity log">
+    <button class="last {last.level}" onclick={() => (showLog = !showLog)} title={t("status.showLog")}>
       {last.text}
     </button>
   {/if}
@@ -26,7 +27,7 @@
     <div class="log mono">
       {#each [...session.log].reverse() as entry, i (i)}
         <div class={entry.level}>
-          <span class="faint">{entry.time.toLocaleTimeString()}</span>
+          <span class="faint">{entry.time.toLocaleTimeString(ui.locale === "pt" ? "pt-BR" : "en-US")}</span>
           {entry.text}
         </div>
       {/each}

@@ -3,13 +3,14 @@
   import RuleCard from "./RuleCard.svelte";
   import { api, errorMessage } from "../lib/api";
   import { newRule, session } from "../lib/session.svelte";
+  import { t } from "../lib/i18n/index.svelte";
 
   let tab = $state<"rules" | "options">("rules");
 
   const hitsById = $derived(new Map((session.result?.hits ?? []).map((h) => [h.ruleId, h])));
   const enabledCount = $derived(session.ruleset.rules.filter((r) => r.enabled).length);
 
-  const jsonFilter = [{ name: "awb-rs rule set", extensions: ["json"] }];
+  const jsonFilter = () => [{ name: t("rules.fileType"), extensions: ["json"] }];
 
   function add() {
     session.ruleset.rules.push(newRule());
@@ -24,7 +25,7 @@
 
   function duplicate(index: number) {
     const src = $state.snapshot(session.ruleset.rules[index]!);
-    session.ruleset.rules.splice(index + 1, 0, { ...src, id: crypto.randomUUID(), name: src.name ? `${src.name} (copy)` : "" });
+    session.ruleset.rules.splice(index + 1, 0, { ...src, id: crypto.randomUUID(), name: src.name ? t("rules.copyOf", { name: src.name }) : "" });
   }
 
   function remove(index: number) {
@@ -32,28 +33,28 @@
   }
 
   async function importSet() {
-    const path = await open({ filters: jsonFilter, multiple: false });
+    const path = await open({ filters: jsonFilter(), multiple: false });
     if (typeof path !== "string") return;
     try {
       const set = await api.readRuleset(path);
       // Give rules from hand-written files stable ids.
       set.rules = set.rules.map((r) => ({ ...r, id: r.id || crypto.randomUUID() }));
       session.ruleset = set;
-      session.notify("success", `Loaded “${set.name || "rule set"}” (${set.rules.length} rules)`);
+      session.notify("success", t("rules.loaded", { name: set.name || t("rules.untitledSet"), count: set.rules.length }));
     } catch (e) {
-      session.notify("error", `Import failed: ${errorMessage(e)}`);
+      session.notify("error", t("rules.importFailed", { error: errorMessage(e) }));
     }
   }
 
   async function exportSet() {
-    const name = (session.ruleset.name || "rules").replace(/[^\w.-]+/g, "-");
-    const path = await save({ filters: jsonFilter, defaultPath: `${name}.json` });
+    const name = (session.ruleset.name || t("rules.defaultFileName")).replace(/[^\w.-]+/g, "-");
+    const path = await save({ filters: jsonFilter(), defaultPath: `${name}.json` });
     if (!path) return;
     try {
       await api.writeRuleset(path, $state.snapshot(session.ruleset));
-      session.notify("success", `Saved rule set to ${path}`);
+      session.notify("success", t("rules.exported", { path }));
     } catch (e) {
-      session.notify("error", `Export failed: ${errorMessage(e)}`);
+      session.notify("error", t("rules.exportFailed", { error: errorMessage(e) }));
     }
   }
 
@@ -66,20 +67,20 @@
   <div class="panel-header">
     <div class="seg" role="tablist">
       <button role="tab" class:active={tab === "rules"} aria-selected={tab === "rules"} onclick={() => (tab = "rules")}>
-        Rules <span class="faint">{enabledCount}/{session.ruleset.rules.length}</span>
+        {t("rules.tab")} <span class="faint">{enabledCount}/{session.ruleset.rules.length}</span>
       </button>
-      <button role="tab" class:active={tab === "options"} aria-selected={tab === "options"} onclick={() => (tab = "options")}>Options</button>
+      <button role="tab" class:active={tab === "options"} aria-selected={tab === "options"} onclick={() => (tab = "options")}>{t("rules.optionsTab")}</button>
     </div>
     <div class="spacer"></div>
     {#if tab === "rules"}
-      <button class="btn small ghost" onclick={importSet}>Import</button>
-      <button class="btn small ghost" onclick={exportSet}>Export</button>
+      <button class="btn small ghost" onclick={importSet}>{t("rules.import")}</button>
+      <button class="btn small ghost" onclick={exportSet}>{t("rules.export")}</button>
     {/if}
   </div>
 
   {#if tab === "rules"}
     <div class="setname">
-      <input type="text" bind:value={session.ruleset.name} placeholder="Rule set name" aria-label="Rule set name" />
+      <input type="text" bind:value={session.ruleset.name} placeholder={t("rules.setName")} aria-label={t("rules.setName")} />
     </div>
     <div class="rules scroll">
       {#each session.ruleset.rules as rule, i (rule.id)}
@@ -93,32 +94,29 @@
           onremove={() => remove(i)}
         />
       {:else}
-        <p class="faint empty">No rules yet.</p>
+        <p class="faint empty">{t("rules.none")}</p>
       {/each}
-      <button class="btn add" onclick={add}>+ Add rule</button>
-      <p class="hint faint">
-        Regex rules support backreferences (<code>\1</code>, <code>\k&lt;name&gt;</code>), lookahead/lookbehind and
-        <code>$1</code> / <code>${"{name}"}</code> / <code>$&amp;</code> in replacements. Rules run top to bottom.
-      </p>
+      <button class="btn add" onclick={add}>{t("rules.add")}</button>
+      <p class="hint faint">{@html t("rules.hintHtml")}</p>
     </div>
   {:else}
     <div class="options scroll">
       <fieldset>
-        <legend>Protect from rules</legend>
-        <label class="check"><input type="checkbox" bind:checked={session.options.protect.comments} /> HTML comments <code>&lt;!-- --&gt;</code></label>
+        <legend>{t("options.protect")}</legend>
+        <label class="check"><input type="checkbox" bind:checked={session.options.protect.comments} /> {t("options.comments")} <code>&lt;!-- --&gt;</code></label>
         <label class="check"><input type="checkbox" bind:checked={session.options.protect.nowiki} /> <code>&lt;nowiki&gt;</code>, <code>&lt;pre&gt;</code></label>
         <label class="check"><input type="checkbox" bind:checked={session.options.protect.code} /> <code>&lt;syntaxhighlight&gt;</code>, <code>&lt;source&gt;</code>, <code>&lt;code&gt;</code></label>
         <label class="check"><input type="checkbox" bind:checked={session.options.protect.math} /> <code>&lt;math&gt;</code>, <code>&lt;chem&gt;</code></label>
       </fieldset>
 
       <fieldset>
-        <legend>Skip pages automatically</legend>
-        <label class="check"><input type="checkbox" bind:checked={session.options.skip.ifNoChange} /> When rules change nothing</label>
-        <label class="check"><input type="checkbox" bind:checked={session.options.skip.ifWhitespaceOnly} /> When only whitespace changes</label>
-        <label class="check"><input type="checkbox" bind:checked={session.prefs.skipRedirects} /> Redirects</label>
-        <label class="check"><input type="checkbox" bind:checked={session.prefs.skipMissing} /> Pages that don't exist</label>
+        <legend>{t("options.skip")}</legend>
+        <label class="check"><input type="checkbox" bind:checked={session.options.skip.ifNoChange} /> {t("options.skipNoChange")}</label>
+        <label class="check"><input type="checkbox" bind:checked={session.options.skip.ifWhitespaceOnly} /> {t("options.skipWhitespace")}</label>
+        <label class="check"><input type="checkbox" bind:checked={session.prefs.skipRedirects} /> {t("options.skipRedirects")}</label>
+        <label class="check"><input type="checkbox" bind:checked={session.prefs.skipMissing} /> {t("options.skipMissing")}</label>
         <label class="field">
-          <span>…if the page matches (regex)</span>
+          <span>{t("options.skipIfMatches")}</span>
           <input
             class="mono"
             type="text"
@@ -129,7 +127,7 @@
           />
         </label>
         <label class="field">
-          <span>…if the page does not match (regex)</span>
+          <span>{t("options.skipIfNotMatches")}</span>
           <input
             class="mono"
             type="text"
@@ -141,9 +139,9 @@
       </fieldset>
 
       <fieldset>
-        <legend>Diff</legend>
+        <legend>{t("options.diff")}</legend>
         <label class="field">
-          <span>Context lines</span>
+          <span>{t("options.contextLines")}</span>
           <input type="number" min="0" max="20" bind:value={session.options.diffContext} />
         </label>
       </fieldset>
@@ -207,7 +205,8 @@
     margin: 4px 2px 0;
   }
 
-  code {
+  code,
+  .hint :global(code) {
     font-family: var(--mono);
     font-size: 11px;
     padding: 0 3px;

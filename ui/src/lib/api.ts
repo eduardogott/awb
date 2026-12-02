@@ -1,5 +1,6 @@
 // Typed wrappers around the Tauri commands in src-tauri/src/commands.rs.
 import { invoke } from "@tauri-apps/api/core";
+import { t } from "./i18n/index.svelte";
 import type {
   CommandError,
   Diff,
@@ -32,10 +33,32 @@ export const api = {
   writeRuleset: (path: string, rules: RuleSet) => invoke<void>("write_ruleset", { path, rules }),
 };
 
+/** A user-facing message for a command error, in the current language. */
 export function errorMessage(e: unknown): string {
   if (typeof e === "string") return e;
-  if (e && typeof e === "object" && "message" in e) return String((e as CommandError).message);
-  return String(e);
+  if (!e || typeof e !== "object" || !("message" in e)) return String(e);
+  const err = e as CommandError;
+  const p = err.params ?? {};
+  switch (err.kind) {
+    case "notApproved":
+      return t("error.notApproved", { user: p.user ?? "", page: p.page ?? "" });
+    case "accessUnverified":
+      return t("error.accessUnverified", { detail: p.detail ?? "" });
+    case "botModeNotApproved":
+      return t("error.botModeNotApproved");
+    case "notLoggedIn":
+      return t("error.notLoggedIn");
+    case "notConnected":
+      return t("error.notConnected");
+    case "login":
+      return t("error.loginFailed", { detail: p.detail ?? err.message });
+    case "network":
+      return t("error.network", { detail: p.detail ?? err.message });
+    case "edit":
+      return t("error.editFailed", { detail: p.detail ?? err.message });
+    default:
+      return err.message;
+  }
 }
 
 export function errorKind(e: unknown): string | null {

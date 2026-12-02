@@ -81,6 +81,15 @@ pub struct SiteInfo {
 }
 
 impl SiteInfo {
+    /// Replace a leading `Project:` with the wiki's local project namespace,
+    /// e.g. `Project:AutoWikiBrowser/CheckPageJSON` → `Wikipédia:AutoWikiBrowser/CheckPageJSON`.
+    pub fn local_title(&self, title: &str) -> String {
+        match (title.strip_prefix("Project:"), self.namespaces.iter().find(|n| n.id == 4)) {
+            (Some(rest), Some(ns)) if !ns.name.is_empty() => format!("{}:{rest}", ns.name),
+            _ => title.to_owned(),
+        }
+    }
+
     /// Prefix `title` with namespace `ns` unless it already carries it
     /// (by local name, canonical name or alias, case-insensitively).
     pub fn ensure_namespace(&self, title: &str, ns: i32) -> String {
@@ -273,7 +282,7 @@ impl MwClient {
     /// Log in with a [bot password](https://www.mediawiki.org/wiki/Manual:Bot_passwords)
     /// (`User@BotName` + generated password), then check that the account is
     /// approved to use AWB on this wiki (see [`access`]). If it is not, the
-    /// session is logged out again and [`Error::NotAuthorized`] is returned.
+    /// session is logged out again and [`Error::NotApproved`] is returned.
     pub async fn login(&self, username: &str, password: &str) -> Result<Login> {
         let body =
             self.get(vec![("action", "query".into()), ("meta", "tokens".into()), ("type", "login".into())]).await?;
@@ -305,15 +314,16 @@ impl MwClient {
             Ok(a) if a.allowed => a,
             Ok(_) => {
                 let _ = self.logout().await;
-                return Err(Error::NotAuthorized(format!(
-                    "{} is not approved to use AutoWikiBrowser on this wiki. Request access at {}.",
-                    user.name,
-                    access::CHECK_PAGE
-                )));
+                let page = self
+                    .site_info()
+                    .await
+                    .map(|s| s.local_title(access::CHECK_PAGE))
+                    .unwrap_or_else(|_| access::CHECK_PAGE.to_owned());
+                return Err(Error::NotApproved { user: user.name.clone(), page });
             }
             Err(e) => {
                 let _ = self.logout().await;
-                return Err(Error::NotAuthorized(format!("could not verify AutoWikiBrowser approval: {e}")));
+                return Err(Error::AccessUnverified(e.to_string()));
             }
         };
         self.state.lock().unwrap().access = Some(access.clone());
@@ -398,10 +408,13 @@ impl MwClient {
         match self.current_access() {
             Some(a) if a.allowed => {
                 if req.bot && !a.bot_mode {
-                    return Err(Error::NotAuthorized("this account is not approved for bot mode".into()));
+                    return Err(Error::BotModeNotApproved);
                 }
             }
-            _ => return Err(Error::NotAuthorized("this account is not approved to use AutoWikiBrowser".into())),
+            _ => {
+                let user = self.current_user().map(|u| u.name).unwrap_or_default();
+                return Err(Error::NotApproved { user, page: access::CHECK_PAGE.to_owned() });
+            }
         }
         let mut retried_token = false;
         loop {
@@ -774,6 +787,7 @@ mod tests {
             "general": {"sitename": "Wikipédia", "generator": "MediaWiki 1.46", "base": "", "lang": "pt"},
             "namespaces": {
                 "0": {"id": 0, "name": ""},
+                "4": {"id": 4, "name": "Wikipédia", "canonical": "Project"},
                 "14": {"id": 14, "name": "Categoria", "canonical": "Category"}
             },
             "namespacealiases": [{"id": 14, "alias": "Cat"}]
@@ -782,5 +796,9 @@ mod tests {
         assert_eq!(site.ensure_namespace("Física", 14), "Category:Física");
         assert_eq!(site.ensure_namespace("Categoria:Física", 14), "Categoria:Física");
         assert_eq!(site.ensure_namespace("cat:Física", 14), "cat:Física");
+        assert_eq!(
+            site.local_title("Project:AutoWikiBrowser/CheckPageJSON"),
+            "Wikipédia:AutoWikiBrowser/CheckPageJSON"
+        );
     }
 }

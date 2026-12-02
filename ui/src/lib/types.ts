@@ -185,4 +185,5 @@ export interface CommandError {
   kind: string;
   code: string | null;
   message: string;
+  params?: Record<string, string>;
 }

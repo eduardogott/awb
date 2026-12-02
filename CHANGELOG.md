@@ -8,12 +8,13 @@ O número da versão fica no `Cargo.toml` (`[workspace.package]`), no `package.j
 
 Primeira versão. Inspirada no [AutoWikiBrowser](https://en.wikipedia.org/wiki/Wikipedia:AutoWikiBrowser) (AWB), mas feita do zero, em Rust, para Windows, macOS e Linux.
 
-- **Aplicativo de desktop** (Tauri 2), com tela em três colunas: lista de páginas, revisão e regras. Tema claro ou escuro (automático ou escolhido no botão de tema).
+- **Aplicativo de desktop** (Tauri 2), com tela em três colunas: lista de páginas, revisão e regras.
+- **Interface em português e em inglês**, escolhida em **Configurações** (a engrenagem no topo); no automático, segue o idioma do sistema. Também em Configurações: tema claro, escuro ou automático.
 - **Entrada com senha de robô** (Especial:BotPasswords). A senha nunca é guardada.
-- **Aprovação do AWB**: ao entrar, a página `Project:AutoWikiBrowser/CheckPageJSON` e a `Project:AutoWikiBrowser/Config` da wiki são lidas, com as mesmas regras do AWB:
+- **Aprovação do AWB**: ao entrar, a página `Project:AutoWikiBrowser/CheckPageJSON` e a `Project:AutoWikiBrowser/Config` da wiki (na Wikipédia em português, [Wikipédia:AutoWikiBrowser/CheckPageJSON](https://pt.wikipedia.org/wiki/Wikip%C3%A9dia:AutoWikiBrowser/CheckPageJSON) e [Wikipédia:AutoWikiBrowser/Config](https://pt.wikipedia.org/wiki/Wikip%C3%A9dia:AutoWikiBrowser/Config)) são lidas, com as mesmas regras do AWB:
   - Sem CheckPage, ou com `allusersenabled`, todos podem usar.
   - Senão, só quem está em `enabledusers` ou `enabledbots`, ou é administrador.
-  - Contas não aprovadas saem na hora, com o aviso de onde pedir acesso. Se a página existe mas não pode ser lida, a entrada é recusada.
+  - Contas não aprovadas saem na hora, com o aviso de onde pedir acesso (com o nome da página na língua da wiki). Se a página existe mas não pode ser lida, a entrada é recusada.
   - O modo robô exige estar em `enabledbots` **e** ter o direito `bot`.
 - **Listas de páginas**: categoria (com subcategorias, até 3 níveis), pesquisa (inclusive `insource:`), páginas afluentes, transclusões de predefinição, ligações numa página, prefixo e contribuições de um usuário. Também é possível colar títulos, `[[ligações]]` ou URLs de artigos.
 - **Regras de localizar e substituir** com expressões regulares completas (via `fancy-regex`):

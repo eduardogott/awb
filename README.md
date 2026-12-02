@@ -21,7 +21,7 @@ with a faster review loop and fewer ways to shoot yourself in the foot.
 - **Rule sets are plain JSON** — easy to share, diff and version.
 - **Safe by default** — `maxlag` back-off, `assert=user`, edit-conflict detection with automatic
   reload, CSRF token refresh, passwords never stored.
-- Light and dark themes.
+- **English and Portuguese interface**, switchable in Settings (follows the system language by default); light and dark themes.
 
 ## Regex rules
 
@@ -55,6 +55,10 @@ ui/                Svelte 5 + TypeScript frontend (built with Vite)
 ```
 
 The core crate is deliberately UI-agnostic so it can later back a CLI or headless bot mode.
+
+Interface strings live in `ui/src/lib/i18n/` (`en.ts`, `pt.ts`). The type checker fails if a
+translation is missing a key, so adding a language means adding one file and registering it in
+`index.svelte.ts`.
 
 ## Development
 
@@ -112,6 +116,8 @@ Like AutoWikiBrowser, awb-rs respects each wiki's approval list. At login it rea
 wikis without a CheckPage (or with `allusersenabled`) are open to everyone; otherwise the account must be
 listed under `enabledusers` or `enabledbots`, or be an administrator. Unapproved accounts are logged out
 immediately. Bot mode additionally requires an `enabledbots` listing **and** the MediaWiki `bot` right.
+On pt.wikipedia these are [Wikipédia:AutoWikiBrowser/CheckPageJSON](https://pt.wikipedia.org/wiki/Wikip%C3%A9dia:AutoWikiBrowser/CheckPageJSON)
+and [Wikipédia:AutoWikiBrowser/Config](https://pt.wikipedia.org/wiki/Wikip%C3%A9dia:AutoWikiBrowser/Config).
 
 See [TODO.md](TODO.md) for planned features.
 

@@ -1,32 +1,19 @@
 <script lang="ts">
+  import SettingsDialog from "./SettingsDialog.svelte";
   import { errorMessage } from "../lib/api";
-  import { describeAccess, persist, session } from "../lib/session.svelte";
+  import { formatNumber, t, ui } from "../lib/i18n/index.svelte";
+  import { describeAccess, session } from "../lib/session.svelte";
 
   let showLogin = $state(false);
+  let showSettings = $state(false);
   let username = $state("");
   let password = $state("");
   let loginError = $state<string | null>(null);
   let loggingIn = $state(false);
 
-  let theme = $state<"system" | "light" | "dark">(
-    (() => {
-      try {
-        return (localStorage.getItem("awb-rs:theme") as "light" | "dark" | "") || "system";
-      } catch {
-        return "system";
-      }
-    })(),
+  const themeName = $derived(
+    ui.theme === "dark" ? t("settings.themeDark") : ui.theme === "light" ? t("settings.themeLight") : t("settings.themeAuto"),
   );
-
-  $effect(() => {
-    if (theme === "system") document.documentElement.removeAttribute("data-theme");
-    else document.documentElement.dataset.theme = theme;
-    persist("theme", theme === "system" ? "" : theme);
-  });
-
-  function cycleTheme() {
-    theme = theme === "system" ? "light" : theme === "light" ? "dark" : "system";
-  }
 
   async function connect(e: SubmitEvent) {
     e.preventDefault();
@@ -64,10 +51,10 @@
   </div>
 
   <form class="wiki" onsubmit={connect}>
-    <span class="status-dot" class:on={!!session.site} title={session.site ? "Connected" : "Not connected"}></span>
-    <input type="text" bind:value={session.wiki} placeholder="en.wikipedia.org or https://…/api.php" spellcheck="false" aria-label="Wiki" />
+    <span class="status-dot" class:on={!!session.site} title={session.site ? t("wiki.connected") : t("wiki.disconnected")}></span>
+    <input type="text" bind:value={session.wiki} placeholder={t("wiki.placeholder")} spellcheck="false" aria-label={t("wiki.label")} />
     <button class="btn" type="submit" disabled={session.busy === "connecting"}>
-      {session.busy === "connecting" ? "Connecting…" : session.site ? "Reconnect" : "Connect"}
+      {session.busy === "connecting" ? t("wiki.connecting") : session.site ? t("wiki.reconnect") : t("wiki.connect")}
     </button>
     {#if session.site}
       <span class="faint site">{session.site.siteName} · {session.site.generator}</span>
@@ -80,19 +67,19 @@
     {#if session.user}
       <span class="user">
         <strong>{session.user.name}</strong>
-        <span class="faint">{session.user.editCount.toLocaleString()} edits</span>
-        {#if session.access?.botMode}<span class="badge accent" title="Approved for bot mode">bot</span>{/if}
+        <span class="faint">{t("account.edits", { count: formatNumber(session.user.editCount) })}</span>
+        {#if session.access?.botMode}<span class="badge accent" title={t("account.botBadgeTitle")}>{t("account.botBadge")}</span>{/if}
         {#if session.access}<span class="badge ok" title={describeAccess(session.access)}>AWB ✓</span>{/if}
       </span>
-      <button class="btn ghost small" onclick={() => session.logout()}>Log out</button>
+      <button class="btn ghost small" onclick={() => session.logout()}>{t("account.logout")}</button>
     {:else}
-      <button class="btn small" onclick={() => (showLogin = !showLogin)} disabled={!session.wiki.trim()}>Log in</button>
+      <button class="btn small" onclick={() => (showLogin = !showLogin)} disabled={!session.wiki.trim()}>{t("account.login")}</button>
     {/if}
-    <button class="btn ghost icon" onclick={cycleTheme} title="Theme: {theme}" aria-label="Toggle theme">
+    <button class="btn ghost icon" onclick={() => ui.cycleTheme()} title={t("theme.current", { theme: themeName })} aria-label={t("theme.toggle")}>
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-        {#if theme === "dark"}
+        {#if ui.theme === "dark"}
           <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
-        {:else if theme === "light"}
+        {:else if ui.theme === "light"}
           <circle cx="12" cy="12" r="4" />
           <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
         {:else}
@@ -101,32 +88,39 @@
         {/if}
       </svg>
     </button>
+    <button class="btn ghost icon" onclick={() => (showSettings = true)} title={t("settings.open")} aria-label={t("settings.open")}>
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
+      </svg>
+    </button>
   </div>
 
   {#if showLogin && !session.user}
     <form class="login" onsubmit={login}>
-      <p class="muted">
-        Use a <strong>bot password</strong> (Special:BotPasswords). Your password is never stored. Your account must be
-        approved on the wiki's AutoWikiBrowser CheckPage.
-      </p>
+      <p class="muted">{@html t("login.introHtml")}</p>
       <label class="field">
-        <span>Username</span>
-        <input type="text" bind:value={username} placeholder="User@BotName" autocomplete="username" spellcheck="false" />
+        <span>{t("login.username")}</span>
+        <input type="text" bind:value={username} placeholder={t("login.usernamePlaceholder")} autocomplete="username" spellcheck="false" />
       </label>
       <label class="field">
-        <span>Bot password</span>
+        <span>{t("login.password")}</span>
         <input type="password" bind:value={password} autocomplete="current-password" />
       </label>
       {#if loginError}<p class="error">{loginError}</p>{/if}
       <div class="row">
-        <button type="button" class="btn ghost" onclick={() => (showLogin = false)}>Cancel</button>
+        <button type="button" class="btn ghost" onclick={() => (showLogin = false)}>{t("login.cancel")}</button>
         <button type="submit" class="btn primary" disabled={loggingIn || !username || !password}>
-          {loggingIn ? "Logging in…" : "Log in"}
+          {loggingIn ? t("login.submitting") : t("login.submit")}
         </button>
       </div>
     </form>
   {/if}
 </header>
+
+{#if showSettings}
+  <SettingsDialog onclose={() => (showSettings = false)} />
+{/if}
 
 <style>
   header {

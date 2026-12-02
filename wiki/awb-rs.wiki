@@ -13,16 +13,17 @@ Ele não é uma cópia do AWB: foi feito do zero, em Rust, e funciona em '''Wind
 * '''Regiões protegidas''': comentários, <code><nowiki><nowiki></nowiki></code>, <code><nowiki><pre></nowiki></code>, código e <code><nowiki><math></nowiki></code> ficam fora do alcance das regras.
 * '''Resumo de edição automático''', com o nome das regras que atuaram.
 * '''Atalhos de teclado''' para gravar, pular, iniciar e pausar.
-* '''Tema claro e escuro'''.
+* '''Interface em português''' (ou em inglês), e tema claro ou escuro.
 
 '''Atenção:''' o awb-rs está em fase ''beta''. Revise cada edição com cuidado: você é responsável por tudo o que gravar com ele, como em qualquer ferramenta semiautomática.
 
 == Requisitos ==
 * Uma '''senha de robô''', criada em [[Especial:BotPasswords]] com a permissão ''Editar páginas existentes'' (e ''Criar, editar e mover páginas'', se for criar páginas). Você entra como <code>SeuNome@NomeDaSenha</code>. A senha nunca é guardada.
-* '''Aprovação para usar o AWB''' na wiki, como no próprio AWB. O awb-rs lê a página de aprovação (<code>Project:AutoWikiBrowser/CheckPageJSON</code>) e a configuração (<code>Project:AutoWikiBrowser/Config</code>) e segue as mesmas regras:
+* '''Aprovação para usar o AWB''' na wiki, como no próprio AWB. Na Wikipédia em português, o awb-rs lê a lista de aprovados em [[Wikipédia:AutoWikiBrowser/CheckPageJSON]] e a configuração em [[Wikipédia:AutoWikiBrowser/Config]] (em outras wikis, as páginas equivalentes) e segue as mesmas regras do AWB:
 ** Se a wiki não tem página de aprovação, ou a configuração libera o AWB para todos, qualquer conta pode usar.
 ** Senão, a conta precisa estar na lista <code>enabledusers</code> ou <code>enabledbots</code>, ou ser de administrador.
 ** Uma conta sem aprovação não entra, e o aviso mostra onde pedir acesso.
+** O modo robô (previsto) exigirá estar na lista <code>enabledbots</code> e ter o direito de robô.
 
 == Instalação ==
 Baixe o instalador para o seu sistema na [https://github.com/eduardogott/awb/releases página de versões do GitHub]:
@@ -32,38 +33,38 @@ Baixe o instalador para o seu sistema na [https://github.com/eduardogott/awb/rel
 
 == Como usar ==
 === A tela ===
-Por enquanto, a interface está em inglês; os nomes dos botões aparecem abaixo como estão na tela.
-* À esquerda, a '''lista de páginas''': a origem, o que buscar e o botão '''Make list'''. Cada página mostra se está por fazer (○), aberta (●), gravada (✓), pulada (↷) ou com erro (!). Clique numa página para abri-la.
-* No centro, a '''revisão''': o título, as linhas a mais e a menos, a variação em bytes, e as abas '''Changes''' (o diff), '''Edit text''' (para corrigir à mão antes de gravar) e '''Original'''. Embaixo, o resumo de edição e os botões '''Skip''' (pular) e '''Save''' (gravar).
-* À direita, as regras ('''Rules''') e, na aba '''Options''', as regiões protegidas e quando pular páginas sozinho.
+A interface está em português e em inglês. Para trocar o idioma ou o tema, use '''Configurações''' (a engrenagem, no canto superior direito); no automático, vale o idioma do sistema.
+* À esquerda, a '''lista de páginas''': a origem, o que buscar e o botão '''Fazer lista'''. Cada página mostra se está por fazer (○), aberta (●), gravada (✓), pulada (↷) ou com erro (!). Clique numa página para abri-la.
+* No centro, a '''revisão''': o título, as linhas a mais e a menos, a variação em bytes, e as abas '''Alterações''' (o diff), '''Editar texto''' (para corrigir à mão antes de gravar) e '''Original'''. Embaixo, o resumo de edição e os botões '''Pular''' e '''Gravar'''.
+* À direita, as '''Regras''' e, na aba '''Opções''', as regiões protegidas e quando pular páginas sozinho.
 * No rodapé, quantas páginas faltam, quantas foram gravadas, puladas ou falharam, as edições por minuto e o registro da sessão (clique na última mensagem).
 
 === Passo a passo ===
-# No topo, digite a wiki (por exemplo <code>pt.wikipedia.org</code>) e clique em '''Connect'''.
-# Clique em '''Log in''' e use a sua senha de robô.
-# Monte a lista: escolha a origem, digite o que buscar e clique em '''Make list''' (ou em '''Paste…''', para colar títulos).
+# No topo, digite a wiki (por exemplo <code>pt.wikipedia.org</code>) e clique em '''Conectar'''.
+# Clique em '''Entrar''' e use a sua senha de robô.
+# Monte a lista: escolha a origem, digite o que buscar e clique em '''Fazer lista''' (ou em '''Colar…''', para colar títulos).
 # Ajuste as regras à direita.
-# Clique em '''Start''' (<code>Ctrl+Enter</code>). Para cada página, confira o diff e grave ('''Save''', <code>Ctrl+S</code>) ou pule ('''Skip''', <code>Ctrl+D</code>). Páginas que as regras não mudam são puladas sozinhas.
+# Clique em '''Iniciar''' (<code>Ctrl+Enter</code>). Para cada página, confira o diff e '''Grave''' (<code>Ctrl+S</code>) ou '''Pule''' (<code>Ctrl+D</code>). Páginas que as regras não mudam são puladas sozinhas.
 
 === Listas de páginas ===
 {| class="wikitable"
 ! Origem !! O que entra na lista
 |-
-| Category (categoria) || As páginas da categoria e, se quiser, das subcategorias (até 3 níveis).
+| Categoria || As páginas da categoria e, se quiser, das subcategorias (até 3 níveis).
 |-
-| Search (pesquisa) || O resultado da pesquisa da wiki, inclusive <code>insource:/expressão/</code>.
+| Pesquisa || O resultado da pesquisa da wiki, inclusive <code>insource:/expressão/</code>.
 |-
-| What links here (páginas afluentes) || As páginas que ligam para uma página.
+| Páginas afluentes || As páginas que ligam para uma página.
 |-
-| Transclusions (transclusões) || As páginas que usam uma predefinição.
+| Transclusões || As páginas que usam uma predefinição.
 |-
-| Links on page (ligações na página) || As páginas ligadas a partir de uma página.
+| Ligações na página || As páginas ligadas a partir de uma página.
 |-
-| Prefix (prefixo) || As páginas cujo título começa com um texto.
+| Prefixo || As páginas cujo título começa com um texto.
 |-
-| User contributions (contribuições) || As páginas editadas recentemente por um usuário.
+| Contribuições || As páginas editadas recentemente por um usuário.
 |-
-| Paste… (colar) || Títulos, um por linha, <code><nowiki>* [[ligações|rótulos]]</nowiki></code> ou URLs de artigos.
+| Colar… || Títulos, um por linha, <code><nowiki>* [[ligações|rótulos]]</nowiki></code> ou URLs de artigos.
 |}
 
 === Regras ===
@@ -72,7 +73,7 @@ Cada regra tem um nome (usado no resumo automático), o que localizar e pelo que
 * '''Aa''': diferenciar maiúsculas e minúsculas.
 * '''^$''': multilinha (<code>^</code> e <code>$</code> casam no começo e no fim de cada linha).
 * '''.⏎''': o ponto também casa quebra de linha.
-* '''max''': limite de substituições por página (0 = todas).
+* '''máx.''': limite de substituições por página (0 = todas).
 
 As expressões regulares aceitam retrovisores, lookahead e lookbehind. Na substituição:
 {| class="wikitable"
@@ -89,7 +90,7 @@ As expressões regulares aceitam retrovisores, lookahead e lookbehind. Na substi
 
 Exemplo: para ligar "Cristo Redentor" só onde ainda não há ligação, localize <code><nowiki>(?<!\[\[)Cristo Redentor(?!\]\])</nowiki></code> e substitua por <code><nowiki>[[$&]]</nowiki></code>.
 
-Os conjuntos de regras ficam salvos entre as sessões e podem ser exportados ('''Export''') e importados ('''Import''') em JSON, para guardar ou compartilhar.
+Os conjuntos de regras ficam salvos entre as sessões e podem ser '''exportados''' e '''importados''' em JSON, para guardar ou compartilhar.
 
 === Atalhos ===
 {| class="wikitable"

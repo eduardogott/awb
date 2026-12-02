@@ -1,18 +1,19 @@
 <script lang="ts">
   import { api, errorMessage } from "../lib/api";
   import { session, type ItemStatus } from "../lib/session.svelte";
+  import { formatNumber, t, tn, type MessageKey } from "../lib/i18n/index.svelte";
   import type { PageListSource } from "../lib/types";
 
   type Kind = PageListSource["kind"];
 
-  const sources: { kind: Exclude<Kind, "manual">; label: string; placeholder: string }[] = [
-    { kind: "category", label: "Category", placeholder: "Category name" },
-    { kind: "search", label: "Search", placeholder: 'e.g. insource:/teh\\b/' },
-    { kind: "whatLinksHere", label: "What links here", placeholder: "Page title" },
-    { kind: "transclusions", label: "Transclusions", placeholder: "Template name" },
-    { kind: "linksOn", label: "Links on page", placeholder: "Page title" },
-    { kind: "prefix", label: "Prefix", placeholder: "Title prefix" },
-    { kind: "userContributions", label: "User contributions", placeholder: "Username" },
+  const sources: Exclude<Kind, "manual">[] = [
+    "category",
+    "search",
+    "whatLinksHere",
+    "transclusions",
+    "linksOn",
+    "prefix",
+    "userContributions",
   ];
 
   let kind = $state<Exclude<Kind, "manual">>("category");
@@ -24,7 +25,6 @@
   let pasting = $state(false);
   let pasted = $state("");
 
-  const current = $derived(sources.find((s) => s.kind === kind)!);
 
   const visible = $derived.by(() => {
     const f = filter.trim().toLowerCase();
@@ -69,7 +69,7 @@
     try {
       const titles = await api.parseTitles(pasted);
       session.addTitles(titles);
-      session.notify("info", `Added ${titles.length} pasted page${titles.length === 1 ? "" : "s"}`);
+      session.notify("info", tn("log.added1", "log.addedMany", titles.length));
       pasted = "";
       pasting = false;
     } catch (e) {
@@ -88,55 +88,55 @@
 
 <section class="panel">
   <div class="panel-header">
-    <span class="panel-title">Pages</span>
-    <span class="badge">{session.counts.total}</span>
+    <span class="panel-title">{t("list.title")}</span>
+    <span class="badge">{formatNumber(session.counts.total)}</span>
     <div class="spacer"></div>
-    <button class="btn small ghost" onclick={() => (pasting = !pasting)} title="Paste titles, [[links]] or URLs">Paste…</button>
+    <button class="btn small ghost" onclick={() => (pasting = !pasting)} title={t("list.pasteTitle")}>{t("list.paste")}</button>
   </div>
 
   <form class="builder" onsubmit={build}>
     <div class="row">
-      <select bind:value={kind} aria-label="List source">
-        {#each sources as s (s.kind)}<option value={s.kind}>{s.label}</option>{/each}
+      <select bind:value={kind} aria-label={t("list.source")}>
+        {#each sources as s (s)}<option value={s}>{t(`source.${s}` as MessageKey)}</option>{/each}
       </select>
       {#if kind === "category"}
-        <select bind:value={depth} title="Subcategory depth" aria-label="Subcategory depth">
-          <option value={0}>No subcats</option>
-          <option value={1}>+1 level</option>
-          <option value={2}>+2 levels</option>
-          <option value={3}>+3 levels</option>
+        <select bind:value={depth} title={t("list.depth")} aria-label={t("list.depth")}>
+          <option value={0}>{t("list.depth0")}</option>
+          <option value={1}>{t("list.depth1")}</option>
+          <option value={2}>{t("list.depthMany", { count: 2 })}</option>
+          <option value={3}>{t("list.depthMany", { count: 3 })}</option>
         </select>
       {/if}
     </div>
-    <input type="text" bind:value={query} placeholder={current.placeholder} spellcheck="false" />
+    <input type="text" bind:value={query} placeholder={t(`source.${kind}.placeholder` as MessageKey)} spellcheck="false" />
     <div class="row">
-      <label class="check small"><input type="checkbox" bind:checked={replace} /> Replace list</label>
+      <label class="check small"><input type="checkbox" bind:checked={replace} /> {t("list.replace")}</label>
       <div class="spacer"></div>
-      <input type="number" bind:value={limit} min="1" max="50000" title="Maximum pages" class="limit" />
+      <input type="number" bind:value={limit} min="1" max="50000" title={t("list.limit")} class="limit" />
       <button class="btn primary small" type="submit" disabled={session.busy === "building" || !query.trim()}>
-        {session.busy === "building" ? "Building…" : "Make list"}
+        {session.busy === "building" ? t("list.building") : t("list.make")}
       </button>
     </div>
   </form>
 
   {#if pasting}
     <div class="paste">
-      <textarea class="mono" rows="6" bind:value={pasted} placeholder={"One per line:\nTitle\n* [[Link|label]]\nhttps://en.wikipedia.org/wiki/Page"}></textarea>
+      <textarea class="mono" rows="6" bind:value={pasted} placeholder={t("list.pastePlaceholder")}></textarea>
       <div class="row">
         <div class="spacer"></div>
-        <button class="btn small ghost" onclick={() => (pasting = false)}>Cancel</button>
-        <button class="btn small primary" onclick={addPasted} disabled={!pasted.trim()}>Add</button>
+        <button class="btn small ghost" onclick={() => (pasting = false)}>{t("list.cancel")}</button>
+        <button class="btn small primary" onclick={addPasted} disabled={!pasted.trim()}>{t("list.add")}</button>
       </div>
     </div>
   {/if}
 
   {#if session.items.length > 0}
     <div class="tools">
-      <input type="search" bind:value={filter} placeholder="Filter…" />
-      <button class="btn small ghost" onclick={() => session.removeItems((i) => i.status === "saved" || i.status === "skipped")} title="Remove saved & skipped">
-        Clean
+      <input type="search" bind:value={filter} placeholder={t("list.filter")} />
+      <button class="btn small ghost" onclick={() => session.removeItems((i) => i.status === "saved" || i.status === "skipped")} title={t("list.cleanTitle")}>
+        {t("list.clean")}
       </button>
-      <button class="btn small ghost" onclick={() => session.addTitles([], "replace")} title="Clear list">Clear</button>
+      <button class="btn small ghost" onclick={() => session.addTitles([], "replace")} title={t("list.clearTitle")}>{t("list.clear")}</button>
     </div>
   {/if}
 
@@ -156,7 +156,7 @@
       </li>
     {:else}
       <li class="empty faint">
-        {session.items.length ? "No pages match the filter." : "Build a list from a category, search or links — or paste titles."}
+        {session.items.length ? t("list.noMatch") : t("list.empty")}
       </li>
     {/each}
   </ul>

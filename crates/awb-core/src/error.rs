@@ -1,4 +1,5 @@
 use serde::Serialize;
+use std::collections::BTreeMap;
 
 pub type Result<T, E = Error> = std::result::Result<T, E>;
 
@@ -27,9 +28,16 @@ pub enum Error {
     #[error("you must be logged in to do this")]
     NotLoggedIn,
 
-    /// The account is not approved on the wiki's AutoWikiBrowser CheckPage.
-    #[error("{0}")]
-    NotAuthorized(String),
+    /// The account is not listed on the wiki's AutoWikiBrowser CheckPage.
+    #[error("{user} is not approved to use AutoWikiBrowser on this wiki; request access at {page}")]
+    NotApproved { user: String, page: String },
+
+    /// The CheckPage or Config exists but could not be read or parsed.
+    #[error("could not verify AutoWikiBrowser approval: {0}")]
+    AccessUnverified(String),
+
+    #[error("this account is not approved for bot mode")]
+    BotModeNotApproved,
 
     #[error("the edit was not saved: {0}")]
     EditFailed(String),
@@ -63,10 +71,37 @@ impl Error {
             Error::Api { .. } => "api",
             Error::LoginFailed(_) => "login",
             Error::NotLoggedIn => "notLoggedIn",
-            Error::NotAuthorized(_) => "notAuthorized",
+            Error::NotApproved { .. } => "notApproved",
+            Error::AccessUnverified(_) => "accessUnverified",
+            Error::BotModeNotApproved => "botModeNotApproved",
             Error::EditFailed(_) => "edit",
             Error::Rules(_) => "rules",
         }
+    }
+
+    /// Values a frontend needs to word this error in its own language.
+    pub fn params(&self) -> BTreeMap<&'static str, String> {
+        let mut p = BTreeMap::new();
+        match self {
+            Error::NotApproved { user, page } => {
+                p.insert("user", user.clone());
+                p.insert("page", page.clone());
+            }
+            Error::AccessUnverified(detail)
+            | Error::LoginFailed(detail)
+            | Error::EditFailed(detail)
+            | Error::InvalidResponse(detail) => {
+                p.insert("detail", detail.clone());
+            }
+            Error::Api { info, .. } => {
+                p.insert("detail", info.clone());
+            }
+            Error::Http(e) => {
+                p.insert("detail", e.to_string());
+            }
+            _ => {}
+        }
+        p
     }
 }
 
@@ -76,11 +111,19 @@ impl Error {
 pub struct ErrorPayload {
     pub kind: &'static str,
     pub code: Option<String>,
+    /// English message, for logs and as a fallback.
     pub message: String,
+    /// Values to fill a translated message (`user`, `page`, `detail`).
+    pub params: BTreeMap<&'static str, String>,
 }
 
 impl From<&Error> for ErrorPayload {
     fn from(e: &Error) -> Self {
-        ErrorPayload { kind: e.kind(), code: e.api_code().map(str::to_owned), message: e.to_string() }
+        ErrorPayload {
+            kind: e.kind(),
+            code: e.api_code().map(str::to_owned),
+            message: e.to_string(),
+            params: e.params(),
+        }
     }
 }

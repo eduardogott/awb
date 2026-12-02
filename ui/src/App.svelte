@@ -5,6 +5,16 @@
   import RulesPanel from "./components/RulesPanel.svelte";
   import StatusBar from "./components/StatusBar.svelte";
   import { persist, session } from "./lib/session.svelte";
+  import { ui } from "./lib/i18n/index.svelte";
+
+  // Theme and document language follow the settings.
+  $effect(() => {
+    if (ui.theme === "auto") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.dataset.theme = ui.theme;
+  });
+  $effect(() => {
+    document.documentElement.lang = ui.locale === "pt" ? "pt-BR" : "en";
+  });
 
   // Persist configuration whenever it changes.
   $effect(() => persist("ruleset", $state.snapshot(session.ruleset)));

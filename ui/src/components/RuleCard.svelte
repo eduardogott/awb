@@ -1,5 +1,6 @@
 <script lang="ts">
   import { api } from "../lib/api";
+  import { t } from "../lib/i18n/index.svelte";
   import type { Rule, RuleHit } from "../lib/types";
 
   let {
@@ -44,33 +45,33 @@
 
 <article class="rule" class:disabled={!rule.enabled} class:invalid={!!error}>
   <div class="head">
-    <input type="checkbox" class="toggle" bind:checked={rule.enabled} title={rule.enabled ? "Disable rule" : "Enable rule"} />
-    <input class="name" type="text" bind:value={rule.name} placeholder="Rule name (used in summaries)" />
+    <input type="checkbox" class="toggle" bind:checked={rule.enabled} title={rule.enabled ? t("rule.disable") : t("rule.enable")} />
+    <input class="name" type="text" bind:value={rule.name} placeholder={t("rule.namePlaceholder")} />
     {#if hit && rule.enabled}
-      <span class="badge" class:ok={hit.replacements > 0} title="Replacements on the current page">{hit.replacements}</span>
+      <span class="badge" class:ok={hit.replacements > 0} title={t("rule.hitsTitle")}>{hit.replacements}</span>
     {/if}
     <div class="menu">
-      <button class="btn ghost small icon" onclick={() => onmove(-1)} disabled={first} title="Move up" aria-label="Move up">↑</button>
-      <button class="btn ghost small icon" onclick={() => onmove(1)} disabled={last} title="Move down" aria-label="Move down">↓</button>
-      <button class="btn ghost small icon" onclick={onduplicate} title="Duplicate" aria-label="Duplicate">⧉</button>
-      <button class="btn ghost small icon" onclick={onremove} title="Delete" aria-label="Delete">✕</button>
+      <button class="btn ghost small icon" onclick={() => onmove(-1)} disabled={first} title={t("rule.moveUp")} aria-label={t("rule.moveUp")}>↑</button>
+      <button class="btn ghost small icon" onclick={() => onmove(1)} disabled={last} title={t("rule.moveDown")} aria-label={t("rule.moveDown")}>↓</button>
+      <button class="btn ghost small icon" onclick={onduplicate} title={t("rule.duplicate")} aria-label={t("rule.duplicate")}>⧉</button>
+      <button class="btn ghost small icon" onclick={onremove} title={t("rule.delete")} aria-label={t("rule.delete")}>✕</button>
     </div>
   </div>
 
   <div class="io">
-    <span class="lbl">Find</span>
-    <input class="mono" type="text" bind:value={rule.find} spellcheck="false" placeholder={rule.mode === "regex" ? "regular expression" : "exact text"} />
-    <span class="lbl">Replace</span>
-    <input class="mono" type="text" bind:value={rule.replace} spellcheck="false" placeholder={rule.mode === "regex" ? "$1, ${name}, $&" : "replacement"} />
+    <span class="lbl">{t("rule.find")}</span>
+    <input class="mono" type="text" bind:value={rule.find} spellcheck="false" placeholder={rule.mode === "regex" ? t("rule.findRegexPlaceholder") : t("rule.findPlainPlaceholder")} />
+    <span class="lbl">{t("rule.replace")}</span>
+    <input class="mono" type="text" bind:value={rule.replace} spellcheck="false" placeholder={rule.mode === "regex" ? "$1, ${name}, $&" : t("rule.replacePlainPlaceholder")} />
   </div>
 
   <div class="flags">
-    <button class="flag" class:on={rule.mode === "regex"} onclick={() => (rule.mode = rule.mode === "regex" ? "plain" : "regex")} title="Regular expression (off = plain text)">.*</button>
-    <button class="flag" class:on={rule.caseSensitive} onclick={() => (rule.caseSensitive = !rule.caseSensitive)} title="Case sensitive">Aa</button>
-    <button class="flag" class:on={rule.multiline} onclick={() => (rule.multiline = !rule.multiline)} title="Multiline: ^ and $ match at line breaks" disabled={rule.mode === "plain"}>^$</button>
-    <button class="flag" class:on={rule.dotAll} onclick={() => (rule.dotAll = !rule.dotAll)} title="Dot matches newlines" disabled={rule.mode === "plain"}>.⏎</button>
-    <label class="max" title="Maximum replacements per page (0 = all)">
-      max <input type="number" min="0" bind:value={rule.maxReplacements} />
+    <button class="flag" class:on={rule.mode === "regex"} onclick={() => (rule.mode = rule.mode === "regex" ? "plain" : "regex")} title={t("rule.flagRegex")}>.*</button>
+    <button class="flag" class:on={rule.caseSensitive} onclick={() => (rule.caseSensitive = !rule.caseSensitive)} title={t("rule.flagCase")}>Aa</button>
+    <button class="flag" class:on={rule.multiline} onclick={() => (rule.multiline = !rule.multiline)} title={t("rule.flagMultiline")} disabled={rule.mode === "plain"}>^$</button>
+    <button class="flag" class:on={rule.dotAll} onclick={() => (rule.dotAll = !rule.dotAll)} title={t("rule.flagDotAll")} disabled={rule.mode === "plain"}>.⏎</button>
+    <label class="max" title={t("rule.maxTitle")}>
+      {t("rule.max")} <input type="number" min="0" bind:value={rule.maxReplacements} />
     </label>
   </div>
 

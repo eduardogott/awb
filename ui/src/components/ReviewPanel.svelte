@@ -2,6 +2,7 @@
   import { openUrl } from "@tauri-apps/plugin-opener";
   import DiffView from "./DiffView.svelte";
   import { describeSkip, session } from "../lib/session.svelte";
+  import { formatNumber, t, tn } from "../lib/i18n/index.svelte";
 
   let tab = $state<"diff" | "edit" | "original">("diff");
   let editTimer: ReturnType<typeof setTimeout> | undefined;
@@ -29,7 +30,7 @@
   }
 
   function signed(n: number) {
-    return n > 0 ? `+${n.toLocaleString()}` : n.toLocaleString();
+    return n > 0 ? `+${formatNumber(n)}` : formatNumber(n);
   }
 </script>
 
@@ -39,51 +40,51 @@
       {@const url = pageUrl(session.page.title)}
       <h2 class="page-title" title={session.page.title}>{session.page.title}</h2>
       {#if url}
-        <button class="btn ghost small icon" onclick={() => openUrl(url)} title="Open on wiki" aria-label="Open on wiki">↗</button>
+        <button class="btn ghost small icon" onclick={() => openUrl(url)} title={t("review.openOnWiki")} aria-label={t("review.openOnWiki")}>↗</button>
       {/if}
-      {#if !session.page.exists}<span class="badge warn">new page</span>{/if}
+      {#if !session.page.exists}<span class="badge warn">{t("review.newPage")}</span>{/if}
       {#if stats}
         <span class="badge ok">+{stats.linesAdded}</span>
         <span class="badge danger">−{stats.linesRemoved}</span>
-        <span class="badge" title="Size change in bytes">{signed(stats.bytesDelta)} B</span>
+        <span class="badge" title={t("review.bytesTitle")}>{signed(stats.bytesDelta)} B</span>
       {/if}
     {:else}
-      <span class="panel-title">Review</span>
+      <span class="panel-title">{t("review.title")}</span>
     {/if}
     <div class="spacer"></div>
     {#if session.running}
-      <button class="btn small" onclick={() => session.stop()} title="{mod}Enter">Pause</button>
+      <button class="btn small" onclick={() => session.stop()} title="{mod}Enter">{t("review.pause")}</button>
     {:else}
       <button class="btn small primary" onclick={() => session.start()} disabled={!session.counts.pending || !session.site} title="{mod}Enter">
-        Start <kbd>{mod}↵</kbd>
+        {t("review.start")} <kbd>{mod}↵</kbd>
       </button>
     {/if}
   </div>
 
   {#if session.page && session.result}
     <div class="tabs" role="tablist">
-      <button role="tab" class:active={tab === "diff"} aria-selected={tab === "diff"} onclick={() => (tab = "diff")}>Changes</button>
+      <button role="tab" class:active={tab === "diff"} aria-selected={tab === "diff"} onclick={() => (tab = "diff")}>{t("review.tabChanges")}</button>
       <button role="tab" class:active={tab === "edit"} aria-selected={tab === "edit"} onclick={() => (tab = "edit")}>
-        Edit text{#if session.editedText !== null}<span class="dot" title="Hand-edited"></span>{/if}
+        {t("review.tabEdit")}{#if session.editedText !== null}<span class="dot" title={t("review.handEdited")}></span>{/if}
       </button>
-      <button role="tab" class:active={tab === "original"} aria-selected={tab === "original"} onclick={() => (tab = "original")}>Original</button>
+      <button role="tab" class:active={tab === "original"} aria-selected={tab === "original"} onclick={() => (tab = "original")}>{t("review.tabOriginal")}</button>
       <div class="spacer"></div>
       {#if session.result.protectedRegions > 0}
-        <span class="faint small" title="Comments, nowiki, code and math blocks are shielded from rules">
-          {session.result.protectedRegions} protected region{session.result.protectedRegions === 1 ? "" : "s"}
+        <span class="faint small" title={t("review.protectedTitle")}>
+          {tn("review.protected1", "review.protectedMany", session.result.protectedRegions)}
         </span>
       {/if}
     </div>
 
     {#if session.result.skip}
       <div class="banner warn">
-        Would be skipped: <strong>{describeSkip(session.result.skip)}</strong>
+        {t("review.wouldSkip")} <strong>{describeSkip(session.result.skip)}</strong>
       </div>
     {/if}
     {#if session.editedText !== null}
       <div class="banner info">
         You edited this text by hand, so live rule previews are paused for this page.
-        <button class="btn small ghost" onclick={() => session.discardManualEdits()}>Discard edits</button>
+        <button class="btn small ghost" onclick={() => session.discardManualEdits()}>{t("review.discard")}</button>
       </div>
     {/if}
 
@@ -92,7 +93,7 @@
         {#if session.displayedDiff && session.displayedDiff.hunks.length}
           <DiffView diff={session.displayedDiff} />
         {:else}
-          <div class="empty faint">No changes.</div>
+          <div class="empty faint">{t("review.noChanges")}</div>
         {/if}
       {:else if tab === "edit"}
         <textarea class="mono editor" value={session.currentText} oninput={onEdit} spellcheck="false"></textarea>
@@ -104,7 +105,7 @@
     {#if hits.length}
       <div class="hits">
         {#each hits as hit (hit.ruleId)}
-          <span class="badge" class:danger={!!hit.error} title={hit.error ?? `${hit.replacements} replacement(s)`}>
+          <span class="badge" class:danger={!!hit.error} title={hit.error ?? t("review.replacements", { count: formatNumber(hit.replacements) })}>
             {hit.label}{#if !hit.error}&nbsp;<span class="faint">×{hit.replacements}</span>{/if}
           </span>
         {/each}
@@ -116,35 +117,35 @@
         class="summary"
         type="text"
         bind:value={session.prefs.summary}
-        placeholder="Edit summary"
-        aria-label="Edit summary"
+        placeholder={t("review.summaryPlaceholder")}
+        aria-label={t("review.summaryPlaceholder")}
       />
       <div class="summary-preview faint" title={session.fullSummary}>
-        {session.fullSummary || "(no summary)"}
+        {session.fullSummary || t("review.noSummary")}
       </div>
       <div class="actions">
-        <label class="check"><input type="checkbox" bind:checked={session.prefs.appendAutoSummary} /> Auto summary</label>
-        <label class="check"><input type="checkbox" bind:checked={session.prefs.minor} /> Minor</label>
+        <label class="check"><input type="checkbox" bind:checked={session.prefs.appendAutoSummary} /> {t("review.autoSummary")}</label>
+        <label class="check"><input type="checkbox" bind:checked={session.prefs.minor} /> {t("review.minor")}</label>
         {#if session.access?.botMode}
-          <label class="check"><input type="checkbox" bind:checked={session.prefs.markBot} /> Bot</label>
+          <label class="check"><input type="checkbox" bind:checked={session.prefs.markBot} /> {t("review.bot")}</label>
         {/if}
         <div class="spacer"></div>
-        <button class="btn" onclick={() => session.skip()} disabled={session.busy !== null}>Skip <kbd>{mod}D</kbd></button>
-        <button class="btn primary" onclick={() => session.save()} disabled={!session.canSave} title={session.user ? "" : "Log in to save"}>
-          {session.busy === "saving" ? "Saving…" : "Save"} <kbd>{mod}S</kbd>
+        <button class="btn" onclick={() => session.skip()} disabled={session.busy !== null}>{t("review.skip")} <kbd>{mod}D</kbd></button>
+        <button class="btn primary" onclick={() => session.save()} disabled={!session.canSave} title={session.user ? "" : t("review.loginToSave")}>
+          {session.busy === "saving" ? t("review.saving") : t("review.save")} <kbd>{mod}S</kbd>
         </button>
       </div>
     </footer>
   {:else}
     <div class="placeholder">
       {#if session.busy === "loading"}
-        <p class="muted">Loading page…</p>
+        <p class="muted">{t("review.loading")}</p>
       {:else}
         <div class="steps">
-          <p class:done={!!session.site}><span>1</span> Connect to a wiki</p>
-          <p class:done={!!session.user}><span>2</span> Log in with a bot password</p>
-          <p class:done={session.counts.total > 0}><span>3</span> Build or paste a page list</p>
-          <p><span>4</span> Press <strong>Start</strong> and review each diff — rules update the preview live</p>
+          <p class:done={!!session.site}><span>1</span> {t("steps.connect")}</p>
+          <p class:done={!!session.user}><span>2</span> {t("steps.login")}</p>
+          <p class:done={session.counts.total > 0}><span>3</span> {t("steps.list")}</p>
+          <p><span>4</span> <span class="text">{@html t("steps.startHtml")}</span></p>
         </div>
       {/if}
     </div>
@@ -296,7 +297,7 @@
     color: var(--text-muted);
   }
 
-  .steps span {
+  .steps span:not(.text) {
     display: grid;
     place-items: center;
     width: 22px;
@@ -312,7 +313,7 @@
     text-decoration: line-through;
   }
 
-  .steps p.done span {
+  .steps p.done span:not(.text) {
     background: var(--ok);
     border-color: var(--ok);
     color: var(--surface);
