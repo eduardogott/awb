@@ -34,6 +34,11 @@ export const api = {
   diffTexts: (old: string, next: string, context?: number) => invoke<Diff>("diff_texts", { old, new: next, context }),
   validateRule: (rule: Rule) => invoke<RuleError | null>("validate_rule", { rule }),
   savePage: (request: EditRequest) => invoke<EditResult>("save_page", { request }),
+  storeRead: (name: string) => invoke<string | null>("store_read", { name }),
+  storeWrite: (name: string, contents: string) => invoke<void>("store_write", { name, contents }),
+  storeDelete: (name: string) => invoke<void>("store_delete", { name }),
+  storeList: (dir: string) => invoke<string[]>("store_list", { dir }),
+  storeLocation: () => invoke<string>("store_location"),
   readRuleset: (path: string) => invoke<RuleSet>("read_ruleset", { path }),
   writeRuleset: (path: string, rules: RuleSet) => invoke<void>("write_ruleset", { path, rules }),
 };

@@ -25,7 +25,7 @@ impl AppState {
 pub struct CommandError(ErrorPayload);
 
 impl CommandError {
-    fn msg(kind: &'static str, message: impl Into<String>) -> Self {
+    pub(crate) fn msg(kind: &'static str, message: impl Into<String>) -> Self {
         CommandError(ErrorPayload { kind, code: None, message: message.into(), params: Default::default() })
     }
 }

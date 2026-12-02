@@ -186,6 +186,8 @@ export const pt: Messages = {
   "log.loggedOut": "Saiu",
   "log.rememberFailed": "Entrou, mas não foi possível salvar o login: {error}",
   "log.loginForgotten": "Login salvo removido",
+  "log.restored1": "1 página restaurada da última sessão",
+  "log.restoredMany": "{count} páginas restauradas da última sessão",
   "log.added1": "1 página adicionada",
   "log.addedMany": "{count} páginas adicionadas",
   "log.listFailed": "Falha ao montar a lista: {error}",

@@ -186,6 +186,8 @@ export const en = {
   "log.loggedOut": "Logged out",
   "log.rememberFailed": "Logged in, but the login could not be saved: {error}",
   "log.loginForgotten": "Saved login removed",
+  "log.restored1": "Restored 1 page from the last session",
+  "log.restoredMany": "Restored {count} pages from the last session",
   "log.added1": "Added 1 page",
   "log.addedMany": "Added {count} pages",
   "log.listFailed": "List failed: {error}",

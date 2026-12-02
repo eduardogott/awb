@@ -16,6 +16,14 @@
     document.documentElement.lang = ui.locale === "pt" ? "pt-BR" : "en";
   });
 
+  // Restore the page list from the previous run, then save it on every change.
+  void session.restoreList();
+  $effect(() => {
+    JSON.stringify(session.items);
+    const t = setTimeout(() => session.saveList(), 400);
+    return () => clearTimeout(t);
+  });
+
   // Persist configuration whenever it changes.
   $effect(() => persist("ruleset", $state.snapshot(session.ruleset)));
   $effect(() => persist("options", $state.snapshot(session.options)));

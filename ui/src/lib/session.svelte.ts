@@ -150,6 +150,8 @@ class Session {
   busy = $state<null | "connecting" | "building" | "loading" | "saving">(null);
   log = $state<LogEntry[]>([]);
   savedTimes = $state<number[]>([]);
+  /** False until restoreList() has run, so an empty list never overwrites the saved one. */
+  listRestored = false;
 
   counts = $derived.by(() => {
     const c = { pending: 0, saved: 0, skipped: 0, error: 0, total: this.items.length };
@@ -192,6 +194,33 @@ class Session {
       templates: page.templates ?? [],
       username: this.user?.name ?? null,
     };
+  }
+
+  /** Restore the page list saved by the previous run. */
+  async restoreList() {
+    try {
+      const raw = await api.storeRead("list.json");
+      if (!raw) return;
+      const saved = JSON.parse(raw) as { wiki?: string; items?: ListItem[] };
+      const items = (saved.items ?? []).filter((i) => typeof i?.title === "string");
+      if (!items.length || this.items.length) return;
+      this.items = items.map((i) => (i.status === "current" ? { ...i, status: "pending" as const } : i));
+      this.notify("info", tn("log.restored1", "log.restoredMany", items.length));
+    } catch {
+      /* no saved list, or not running inside the app */
+    } finally {
+      this.listRestored = true;
+    }
+  }
+
+  /** Save the list (called, debounced, whenever it changes). */
+  async saveList() {
+    if (!this.listRestored) return;
+    try {
+      await api.storeWrite("list.json", JSON.stringify({ wiki: this.wiki, savedAt: new Date().toISOString(), items: this.items }));
+    } catch {
+      /* not fatal: the list just won't survive a restart */
+    }
   }
 
   notify(level: LogEntry["level"], text: string) {

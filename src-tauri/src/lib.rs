@@ -1,6 +1,7 @@
 //! Tauri shell: thin async commands over `awb-core`.
 
 mod commands;
+mod storage;
 
 use commands::AppState;
 
@@ -27,6 +28,11 @@ pub fn run() {
             commands::save_page,
             commands::read_ruleset,
             commands::write_ruleset,
+            storage::store_read,
+            storage::store_write,
+            storage::store_delete,
+            storage::store_list,
+            storage::store_location,
         ])
         .run(tauri::generate_context!())
         .expect("error while running awb-rs");
