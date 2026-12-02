@@ -1,12 +1,20 @@
 <script lang="ts">
+  import { api } from "../lib/api";
   import { LOCALES, t, ui, type LocaleSetting, type ThemeSetting } from "../lib/i18n/index.svelte";
+  import { updater } from "../lib/updater.svelte";
 
   let { onclose }: { onclose: () => void } = $props();
 
   let dialog: HTMLDialogElement;
 
+  let dataDir = $state<string | null>(null);
+
   $effect(() => {
     dialog.showModal();
+    api
+      .storeLocation()
+      .then((d) => (dataDir = d))
+      .catch(() => (dataDir = null));
   });
 </script>
 
@@ -35,6 +43,34 @@
         <option value="dark">{t("settings.themeDark")}</option>
       </select>
     </label>
+
+    <label class="field">
+      <span>{t("settings.diffView")}</span>
+      <select value={ui.diffView} onchange={(e) => ui.setDiffView(e.currentTarget.value as "unified" | "split")}>
+        <option value="unified">{t("diff.unified")}</option>
+        <option value="split">{t("diff.split")}</option>
+      </select>
+    </label>
+
+    <div class="field">
+      <span>{t("update.title")}</span>
+      <label class="check"><input type="checkbox" checked={ui.autoUpdate} onchange={(e) => ui.setAutoUpdate(e.currentTarget.checked)} /> {t("update.auto")}</label>
+      <div class="row">
+        <button type="button" class="btn small" onclick={() => updater.check(false)} disabled={updater.status === "checking"}>
+          {updater.status === "checking" ? t("update.checking") : t("update.checkNow")}
+        </button>
+        <span class="faint small">
+          {#if updater.status === "none"}{t("update.upToDate")}{:else if updater.status === "available"}{t("update.available", { version: updater.version ?? "", current: __APP_VERSION__ })}{:else if updater.status === "error"}{t("update.failed", { error: updater.error ?? "" })}{/if}
+        </span>
+      </div>
+    </div>
+
+    {#if dataDir}
+      <div class="field">
+        <span>{t("settings.dataFolder")}</span>
+        <code class="mono small">{dataDir}</code>
+      </div>
+    {/if}
 
     <footer>
       <span class="faint mono">{t("settings.version", { version: __APP_VERSION__ })}</span>
@@ -79,5 +115,22 @@
 
   footer {
     margin-top: 4px;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .small {
+    font-size: 11.5px;
+  }
+
+  code {
+    overflow-wrap: anywhere;
+    background: var(--surface-2);
+    padding: 4px 6px;
+    border-radius: 4px;
   }
 </style>

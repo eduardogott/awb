@@ -1,5 +1,6 @@
 <script lang="ts">
   import { open, save } from "@tauri-apps/plugin-dialog";
+  import { untrack } from "svelte";
   import { api, errorMessage } from "../lib/api";
   import { t, tn } from "../lib/i18n/index.svelte";
   import { library } from "../lib/library.svelte";
@@ -9,7 +10,7 @@
   let { onclose, initialTab = "sets" }: { onclose: () => void; initialTab?: "sets" | "snippets" } = $props();
 
   let dialog: HTMLDialogElement;
-  let tab = $state<"sets" | "snippets">(initialTab);
+  let tab = $state<"sets" | "snippets">(untrack(() => initialTab));
   let filter = $state("");
   let editingTags = $state<string | null>(null);
   let tagsDraft = $state("");

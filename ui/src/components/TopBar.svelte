@@ -1,11 +1,10 @@
 <script lang="ts">
-  import SettingsDialog from "./SettingsDialog.svelte";
   import { errorMessage } from "../lib/api";
   import { formatNumber, t, ui } from "../lib/i18n/index.svelte";
   import { describeAccess, session } from "../lib/session.svelte";
+  import { overlays } from "../lib/overlays.svelte";
 
   let showLogin = $state(false);
-  let showSettings = $state(false);
   let username = $state("");
   let password = $state("");
   let loginError = $state<string | null>(null);
@@ -109,7 +108,7 @@
         {/if}
       </svg>
     </button>
-    <button class="btn ghost icon" onclick={() => (showSettings = true)} title={t("settings.open")} aria-label={t("settings.open")}>
+    <button class="btn ghost icon" onclick={() => (overlays.settings = true)} title={t("settings.open")} aria-label={t("settings.open")}>
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="3" />
         <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
@@ -142,10 +141,6 @@
     </form>
   {/if}
 </header>
-
-{#if showSettings}
-  <SettingsDialog onclose={() => (showSettings = false)} />
-{/if}
 
 <style>
   header {

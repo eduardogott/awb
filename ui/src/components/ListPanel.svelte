@@ -83,6 +83,7 @@
     saved: "✓",
     skipped: "↷",
     error: "!",
+      checked: "◇",
   };
 </script>
 
@@ -257,6 +258,10 @@
 
   .saved .icon {
     color: var(--ok);
+  }
+
+  .checked .icon {
+    color: var(--accent);
   }
 
   .saved .title,

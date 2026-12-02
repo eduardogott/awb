@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { api, errorMessage } from "../lib/api";
   import { formatNumber, t, tn } from "../lib/i18n/index.svelte";
   import { explain } from "../lib/regex-explain";
@@ -8,12 +9,14 @@
   let { rule, onapply, onclose }: { rule: Rule | null; onapply?: (r: Rule) => void; onclose: () => void } = $props();
 
   let dialog: HTMLDialogElement;
-  let pattern = $state(rule?.find ?? "");
-  let replacement = $state(rule?.replace ?? "");
-  let mode = $state<MatchMode>(rule?.mode ?? "regex");
-  let caseSensitive = $state(rule?.caseSensitive ?? true);
-  let multiline = $state(rule?.multiline ?? false);
-  let dotAll = $state(rule?.dotAll ?? false);
+  // Editable copies of the rule as it was when the workbench opened.
+  const initial = untrack(() => rule);
+  let pattern = $state(initial?.find ?? "");
+  let replacement = $state(initial?.replace ?? "");
+  let mode = $state<MatchMode>(initial?.mode ?? "regex");
+  let caseSensitive = $state(initial?.caseSensitive ?? true);
+  let multiline = $state(initial?.multiline ?? false);
+  let dotAll = $state(initial?.dotAll ?? false);
   let text = $state(session.page?.content ?? loadSample());
   let result = $state<RegexTestResult | null>(null);
   let selected = $state(0);

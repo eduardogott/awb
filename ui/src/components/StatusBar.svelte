@@ -13,10 +13,18 @@
   {#if session.counts.error}
     <span class="danger"><strong>{formatNumber(session.counts.error)}</strong> <span class="muted">{t("status.failed")}</span></span>
   {/if}
+  {#if session.counts.checked}
+    <span><strong>{formatNumber(session.counts.checked)}</strong> <span class="muted">{t("status.checked")}</span></span>
+  {/if}
   {#if session.editRate > 0}
     <span class="muted">{t("status.rate", { rate: formatNumber(session.editRate, 1) })}</span>
   {/if}
   <div class="spacer"></div>
+  {#if session.lastSave}
+    <button class="btn ghost small" onclick={() => session.undoLast()} disabled={session.busy !== null} title={t("undo.title", { title: session.lastSave.title })}>
+      ↶ {t("undo.action")}
+    </button>
+  {/if}
   {#if last}
     <button class="last {last.level}" onclick={() => (showLog = !showLog)} title={t("status.showLog")}>
       {last.text}
