@@ -48,11 +48,67 @@ pub async fn connect(state: State<'_, AppState>, wiki: String) -> CmdResult<Site
     Ok(site)
 }
 
-#[tauri::command]
+/// The result of a login from the UI.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LoginResponse {
+    #[serde(flatten)]
+    login: Login,
+    /// Set when "remember" was requested but the keychain refused it.
+    remember_error: Option<String>,
+}
+
+async fn blocking<T: Send + 'static>(f: impl FnOnce() -> awb_core::Result<T> + Send + 'static) -> CmdResult<T> {
+    tokio::task::spawn_blocking(f).await.map_err(|e| CommandError::msg("internal", e.to_string()))?.map_err(Into::into)
+}
+
 /// Log in and verify AutoWikiBrowser approval (CheckPage). Unapproved
-/// accounts get a `notAuthorized` error and are logged out again.
-pub async fn login(state: State<'_, AppState>, username: String, password: String) -> CmdResult<Login> {
-    Ok(state.client().await?.login(&username, &password).await?)
+/// accounts are logged out again. With `remember`, the login is stored in
+/// the operating system's secure storage after it succeeds.
+#[tauri::command]
+pub async fn login(
+    state: State<'_, AppState>,
+    username: String,
+    password: String,
+    remember: Option<bool>,
+) -> CmdResult<LoginResponse> {
+    let client = state.client().await?;
+    let login = client.login(&username, &password).await?;
+    let mut remember_error = None;
+    if remember.unwrap_or(false) {
+        let url = client.api_url().to_string();
+        if let Err(e) = blocking(move || awb_core::credentials::save(&url, &username, &password)).await {
+            remember_error = Some(e.0.message);
+        }
+    }
+    Ok(LoginResponse { login, remember_error })
+}
+
+/// The username saved for the connected wiki, if any. The password never
+/// leaves the Rust side.
+#[tauri::command]
+pub async fn saved_login(state: State<'_, AppState>) -> CmdResult<Option<String>> {
+    let url = state.client().await?.api_url().to_string();
+    Ok(blocking(move || awb_core::credentials::load(&url)).await?.map(|l| l.username))
+}
+
+/// Log in with the login saved for the connected wiki.
+#[tauri::command]
+pub async fn login_saved(state: State<'_, AppState>) -> CmdResult<LoginResponse> {
+    let client = state.client().await?;
+    let url = client.api_url().to_string();
+    let saved = blocking(move || awb_core::credentials::load(&url))
+        .await?
+        .ok_or_else(|| CommandError::msg("noSavedLogin", "no saved login for this wiki"))?;
+    let login = client.login(&saved.username, &saved.password).await?;
+    Ok(LoginResponse { login, remember_error: None })
+}
+
+/// Delete the login saved for the connected wiki.
+#[tauri::command]
+pub async fn forget_login(state: State<'_, AppState>) -> CmdResult<()> {
+    let url = state.client().await?.api_url().to_string();
+    blocking(move || awb_core::credentials::forget(&url)).await
 }
 
 #[tauri::command]

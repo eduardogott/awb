@@ -14,6 +14,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::connect,
             commands::login,
+            commands::saved_login,
+            commands::login_saved,
+            commands::forget_login,
             commands::logout,
             commands::build_list,
             commands::parse_titles,

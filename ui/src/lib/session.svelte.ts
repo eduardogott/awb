@@ -1,6 +1,6 @@
 import { api, errorKind, errorMessage } from "./api";
 import { t, tn } from "./i18n/index.svelte";
-import type { Access, Diff, Page, PageContext, PageListSource, ProcessOptions, ProcessResult, Rule, RuleSet, SiteInfo, UserInfo } from "./types";
+import type { Access, Diff, Login, Page, PageContext, PageListSource, ProcessOptions, ProcessResult, Rule, RuleSet, SiteInfo, UserInfo } from "./types";
 
 export type ItemStatus = "pending" | "current" | "saved" | "skipped" | "error";
 
@@ -126,6 +126,8 @@ class Session {
   site = $state<SiteInfo | null>(null);
   user = $state<UserInfo | null>(null);
   access = $state<Access | null>(null);
+  /** Username saved in the system keychain for the connected wiki. */
+  savedLogin = $state<string | null>(null);
   connecting = $state(false);
 
   // Configuration (persisted by App.svelte)
@@ -205,6 +207,7 @@ class Session {
       this.user = null;
       persist("wiki", this.wiki);
       this.notify("success", t("log.connected", { site: this.site.siteName }));
+      void this.refreshSavedLogin();
     } catch (e) {
       this.site = null;
       this.notify("error", t("log.connectFailed", { error: errorMessage(e) }));
@@ -214,13 +217,42 @@ class Session {
     }
   }
 
-  async login(username: string, password: string) {
+  async refreshSavedLogin() {
+    try {
+      this.savedLogin = await api.savedLogin();
+    } catch {
+      this.savedLogin = null; // no keychain on this system
+    }
+  }
+
+  async login(username: string, password: string, remember = false) {
     if (!this.site) await this.connect();
-    const { user, access } = await api.login(username, password);
+    this.applyLogin(await api.login(username, password, remember));
+    if (remember) await this.refreshSavedLogin();
+  }
+
+  async loginSaved() {
+    if (!this.site) await this.connect();
+    this.applyLogin(await api.loginSaved());
+  }
+
+  async forgetLogin() {
+    try {
+      await api.forgetLogin();
+      this.savedLogin = null;
+      this.notify("info", t("log.loginForgotten"));
+    } catch (e) {
+      this.notify("error", errorMessage(e));
+    }
+  }
+
+  private applyLogin(login: Login) {
+    const { user, access } = login;
     this.user = user;
     this.access = access;
     if (!access.botMode) this.prefs.markBot = false;
     this.notify("success", t("log.loggedIn", { user: user.name, access: describeAccess(access) }));
+    if (login.rememberError) this.notify("warn", t("log.rememberFailed", { error: login.rememberError }));
   }
 
   async logout() {

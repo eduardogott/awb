@@ -14,6 +14,9 @@ export const pt: Messages = {
   "account.botBadge": "robô",
   "account.botBadgeTitle": "Aprovado para o modo robô",
   "account.login": "Entrar",
+  "account.loginAs": "Entrar como {user}",
+  "account.loginAsTitle": "Usar o login salvo no chaveiro do sistema",
+  "account.otherLogin": "Outra conta…",
   "account.logout": "Sair",
   "theme.toggle": "Trocar o tema",
   "theme.current": "Tema: {theme}",
@@ -28,6 +31,8 @@ export const pt: Messages = {
   "login.cancel": "Cancelar",
   "login.submit": "Entrar",
   "login.submitting": "Entrando…",
+  "login.remember": "Lembrar neste computador (chaveiro do sistema)",
+  "login.forget": "Esquecer o login salvo desta wiki",
 
   // Configurações
   "settings.title": "Configurações",
@@ -179,6 +184,8 @@ export const pt: Messages = {
   "log.connectFailed": "Não foi possível conectar: {error}",
   "log.loggedIn": "Entrou como {user} ({access})",
   "log.loggedOut": "Saiu",
+  "log.rememberFailed": "Entrou, mas não foi possível salvar o login: {error}",
+  "log.loginForgotten": "Login salvo removido",
   "log.added1": "1 página adicionada",
   "log.addedMany": "{count} páginas adicionadas",
   "log.listFailed": "Falha ao montar a lista: {error}",
@@ -225,5 +232,7 @@ export const pt: Messages = {
   "error.notConnected": "Conecte-se a uma wiki primeiro.",
   "error.loginFailed": "Falha ao entrar: {detail}",
   "error.network": "Erro de rede: {detail}",
+  "error.secureStorage": "Chaveiro do sistema: {detail}",
+  "error.noSavedLogin": "Não há login salvo para esta wiki.",
   "error.editFailed": "A edição não foi gravada: {detail}",
 };

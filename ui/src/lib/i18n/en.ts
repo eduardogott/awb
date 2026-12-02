@@ -14,6 +14,9 @@ export const en = {
   "account.botBadge": "bot",
   "account.botBadgeTitle": "Approved for bot mode",
   "account.login": "Log in",
+  "account.loginAs": "Log in as {user}",
+  "account.loginAsTitle": "Use the login saved in the system keychain",
+  "account.otherLogin": "Other account…",
   "account.logout": "Log out",
   "theme.toggle": "Change theme",
   "theme.current": "Theme: {theme}",
@@ -28,6 +31,8 @@ export const en = {
   "login.cancel": "Cancel",
   "login.submit": "Log in",
   "login.submitting": "Logging in…",
+  "login.remember": "Remember on this computer (system keychain)",
+  "login.forget": "Forget the saved login for this wiki",
 
   // Settings dialog
   "settings.title": "Settings",
@@ -179,6 +184,8 @@ export const en = {
   "log.connectFailed": "Could not connect: {error}",
   "log.loggedIn": "Logged in as {user} ({access})",
   "log.loggedOut": "Logged out",
+  "log.rememberFailed": "Logged in, but the login could not be saved: {error}",
+  "log.loginForgotten": "Saved login removed",
   "log.added1": "Added 1 page",
   "log.addedMany": "Added {count} pages",
   "log.listFailed": "List failed: {error}",
@@ -225,6 +232,8 @@ export const en = {
   "error.notConnected": "Connect to a wiki first.",
   "error.loginFailed": "Login failed: {detail}",
   "error.network": "Network error: {detail}",
+  "error.secureStorage": "System keychain: {detail}",
+  "error.noSavedLogin": "There is no saved login for this wiki.",
   "error.editFailed": "The edit was not saved: {detail}",
 } as const;
 

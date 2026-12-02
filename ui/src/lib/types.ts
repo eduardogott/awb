@@ -143,6 +143,8 @@ export interface Access {
 export interface Login {
   user: UserInfo;
   access: Access;
+  /** Set when "remember" was asked for but the system keychain refused. */
+  rememberError?: string | null;
 }
 
 export interface PageContext {

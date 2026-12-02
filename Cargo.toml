@@ -11,6 +11,7 @@ repository = "https://github.com/eduardogott/awb"
 [workspace.dependencies]
 awb-core = { path = "crates/awb-core" }
 fancy-regex = "0.20"
+keyring = { version = "3.6", features = ["apple-native", "windows-native", "async-secret-service", "crypto-rust", "tokio"] }
 reqwest = { version = "0.13", features = ["json", "form", "query", "cookies", "gzip", "brotli"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

@@ -9,11 +9,13 @@
 //! * [`protect`]: keep rules away from comments, `<nowiki>`, code, math
 //! * [`process`]: the per-page pipeline producing new text and a diff
 //! * [`exclusion`]: "in use" banners and `{{bots}}`/`{{nobots}}`
+//! * [`credentials`]: bot passwords in the OS keychain
 //! * [`diff`]: line diffs with word-level emphasis
 //! * [`pagelist`]: page list sources and title cleanup
 
 pub mod access;
 pub mod api;
+pub mod credentials;
 pub mod diff;
 mod error;
 pub mod exclusion;

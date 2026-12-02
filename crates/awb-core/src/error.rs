@@ -44,6 +44,10 @@ pub enum Error {
 
     #[error("rule engine: {0}")]
     Rules(String),
+
+    /// The system keychain / credential store failed or is unavailable.
+    #[error("secure storage: {0}")]
+    SecureStorage(String),
 }
 
 impl Error {
@@ -76,6 +80,7 @@ impl Error {
             Error::BotModeNotApproved => "botModeNotApproved",
             Error::EditFailed(_) => "edit",
             Error::Rules(_) => "rules",
+            Error::SecureStorage(_) => "secureStorage",
         }
     }
 
@@ -90,7 +95,8 @@ impl Error {
             Error::AccessUnverified(detail)
             | Error::LoginFailed(detail)
             | Error::EditFailed(detail)
-            | Error::InvalidResponse(detail) => {
+            | Error::InvalidResponse(detail)
+            | Error::SecureStorage(detail) => {
                 p.insert("detail", detail.clone());
             }
             Error::Api { info, .. } => {

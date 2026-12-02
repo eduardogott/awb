@@ -20,7 +20,11 @@ import type {
 
 export const api = {
   connect: (wiki: string) => invoke<SiteInfo>("connect", { wiki }),
-  login: (username: string, password: string) => invoke<Login>("login", { username, password }),
+  login: (username: string, password: string, remember: boolean) =>
+    invoke<Login>("login", { username, password, remember }),
+  savedLogin: () => invoke<string | null>("saved_login"),
+  loginSaved: () => invoke<Login>("login_saved"),
+  forgetLogin: () => invoke<void>("forget_login"),
   logout: () => invoke<void>("logout"),
   buildList: (source: PageListSource, limit: number) => invoke<string[]>("build_list", { source, limit }),
   parseTitles: (text: string) => invoke<string[]>("parse_titles", { text }),
@@ -51,6 +55,10 @@ export function errorMessage(e: unknown): string {
       return t("error.notLoggedIn");
     case "notConnected":
       return t("error.notConnected");
+    case "secureStorage":
+      return t("error.secureStorage", { detail: p.detail ?? err.message });
+    case "noSavedLogin":
+      return t("error.noSavedLogin");
     case "login":
       return t("error.loginFailed", { detail: p.detail ?? err.message });
     case "network":

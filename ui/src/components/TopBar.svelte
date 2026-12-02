@@ -10,6 +10,7 @@
   let password = $state("");
   let loginError = $state<string | null>(null);
   let loggingIn = $state(false);
+  let remember = $state(false);
 
   const themeName = $derived(
     ui.theme === "dark" ? t("settings.themeDark") : ui.theme === "light" ? t("settings.themeLight") : t("settings.themeAuto"),
@@ -24,12 +25,25 @@
     }
   }
 
+  async function loginSaved() {
+    loggingIn = true;
+    try {
+      await session.loginSaved();
+      showLogin = false;
+    } catch (err) {
+      loginError = errorMessage(err);
+      showLogin = true;
+    } finally {
+      loggingIn = false;
+    }
+  }
+
   async function login(e: SubmitEvent) {
     e.preventDefault();
     loggingIn = true;
     loginError = null;
     try {
-      await session.login(username.trim(), password);
+      await session.login(username.trim(), password, remember);
       password = "";
       showLogin = false;
     } catch (err) {
@@ -73,7 +87,14 @@
       </span>
       <button class="btn ghost small" onclick={() => session.logout()}>{t("account.logout")}</button>
     {:else}
-      <button class="btn small" onclick={() => (showLogin = !showLogin)} disabled={!session.wiki.trim()}>{t("account.login")}</button>
+      {#if session.savedLogin}
+        <button class="btn small primary" onclick={loginSaved} disabled={loggingIn} title={t("account.loginAsTitle")}>
+          {loggingIn ? t("login.submitting") : t("account.loginAs", { user: session.savedLogin })}
+        </button>
+        <button class="btn small ghost" onclick={() => (showLogin = !showLogin)}>{t("account.otherLogin")}</button>
+      {:else}
+        <button class="btn small" onclick={() => (showLogin = !showLogin)} disabled={!session.wiki.trim()}>{t("account.login")}</button>
+      {/if}
     {/if}
     <button class="btn ghost icon" onclick={() => ui.cycleTheme()} title={t("theme.current", { theme: themeName })} aria-label={t("theme.toggle")}>
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
@@ -107,7 +128,11 @@
         <span>{t("login.password")}</span>
         <input type="password" bind:value={password} autocomplete="current-password" />
       </label>
+      <label class="check"><input type="checkbox" bind:checked={remember} /> {t("login.remember")}</label>
       {#if loginError}<p class="error">{loginError}</p>{/if}
+      {#if session.savedLogin}
+        <button type="button" class="link" onclick={() => session.forgetLogin()}>{t("login.forget")}</button>
+      {/if}
       <div class="row">
         <button type="button" class="btn ghost" onclick={() => (showLogin = false)}>{t("login.cancel")}</button>
         <button type="submit" class="btn primary" disabled={loggingIn || !username || !password}>
@@ -212,6 +237,16 @@
 
   .error {
     color: var(--danger);
+  }
+
+  .link {
+    align-self: flex-start;
+    border: 0;
+    padding: 0;
+    background: none;
+    color: var(--accent);
+    cursor: pointer;
+    font-size: 12px;
   }
 
   .row {
