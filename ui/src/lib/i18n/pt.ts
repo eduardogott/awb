@@ -362,6 +362,8 @@ export const pt: Messages = {
   "awb.titles1": "1 página na lista salva",
   "awb.titlesMany": "{count} páginas na lista salva",
   "awb.skipOptions": "Opções de pular",
+  "awb.advancedSkipped1": "1 regra avançada (Replace Special) não tem equivalente e não foi importada",
+  "awb.advancedSkippedMany": "{count} regras avançadas (Replace Special) não têm equivalente e não foram importadas",
   "awb.rulesOnly": "Só as regras",
   "awb.rulesAndOptions": "Regras e opções",
   "awb.imported": "{count} regras importadas do AWB",

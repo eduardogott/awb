@@ -124,12 +124,13 @@
 
 <style>
   .app {
-    display: grid;
-    grid-template-rows: auto auto 1fr auto;
+    display: flex;
+    flex-direction: column;
     height: 100%;
   }
 
   main {
+    flex: 1;
     display: grid;
     grid-template-columns: minmax(240px, 300px) minmax(0, 1fr) minmax(320px, 420px);
     gap: 10px;

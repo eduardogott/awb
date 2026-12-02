@@ -313,7 +313,7 @@ export interface ImportedSettings {
   minor: boolean | null;
   genfixes: boolean | null;
   titles: string[];
-  warnings: string[];
+  advancedSkipped: number;
 }
 
 export interface StopStatus {

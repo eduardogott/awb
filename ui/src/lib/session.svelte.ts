@@ -424,14 +424,19 @@ class Session {
       return;
     }
     if (this.mode === "bot" && !this.botAllowed) this.mode = "review";
-    if (this.mode === "dryRun") {
-      this.report = [];
-    } else if (this.items.some((i) => i.status === "checked")) {
-      // Pages checked by a dry run are still to do for real.
+    if (this.mode === "dryRun") this.report = [];
+    if (this.items.some((i) => i.status === "checked")) {
+      // Pages checked by an earlier dry run are still to do (or to check again).
       this.items = this.items.map((i) => (i.status === "checked" ? { ...i, status: "pending" as const, note: undefined } : i));
     }
     this.stopNotice = null;
     this.runEdits = 0;
+    if (this.mode !== "review" && this.currentIndex >= 0) {
+      // Dry and bot runs process the open page too.
+      if (this.items[this.currentIndex]?.status === "current") this.setStatus(this.currentIndex, "pending");
+      this.currentIndex = -1;
+      this.clearPage();
+    }
     this.running = true;
     void this.startStopWatch();
     if (!this.page || this.mode !== "review") void this.advance();

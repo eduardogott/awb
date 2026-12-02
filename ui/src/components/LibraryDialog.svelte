@@ -126,7 +126,7 @@
         {#if imported.summary}<li>{t("awb.summary", { summary: imported.summary })}</li>{/if}
         {#if imported.titles.length}<li>{tn("awb.titles1", "awb.titlesMany", imported.titles.length)}</li>{/if}
         {#if Object.values(imported.skip).some((v) => v !== null)}<li>{t("awb.skipOptions")}</li>{/if}
-        {#each imported.warnings as w (w)}<li class="warn">{w}</li>{/each}
+        {#if imported.advancedSkipped}<li class="warn">{tn("awb.advancedSkipped1", "awb.advancedSkippedMany", imported.advancedSkipped)}</li>{/if}
       </ul>
       <div class="row">
         <button class="btn ghost" onclick={() => (imported = null)}>{t("login.cancel")}</button>
@@ -204,7 +204,7 @@
 <style>
   dialog {
     width: min(760px, calc(100vw - 32px));
-    max-height: min(680px, calc(100vh - 32px));
+    height: min(560px, calc(100vh - 32px));
     padding: 0;
     border: 1px solid var(--border);
     border-radius: var(--radius);

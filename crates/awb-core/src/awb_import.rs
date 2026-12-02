@@ -33,8 +33,8 @@ pub struct ImportedSettings {
     pub minor: Option<bool>,
     pub genfixes: Option<bool>,
     pub titles: Vec<String>,
-    /// Things that could not be converted.
-    pub warnings: Vec<String>,
+    /// "Replace Special" (advanced) rules that have no equivalent.
+    pub advanced_skipped: usize,
 }
 
 fn child<'a, 'i>(node: Node<'a, 'i>, name: &str) -> Option<Node<'a, 'i>> {
@@ -140,10 +140,7 @@ pub fn parse(xml: &str, name: &str) -> crate::Result<ImportedSettings> {
             }
         }
         if let Some(adv) = child(far, "AdvancedReps") {
-            let n = adv.children().filter(|n| n.is_element()).count();
-            if n > 0 {
-                out.warnings.push(format!("{n} advanced (Replace Special) rule(s) were not imported"));
-            }
+            out.advanced_skipped = adv.children().filter(|n| n.is_element()).count();
         }
     }
 
@@ -264,7 +261,7 @@ mod tests {
         assert_eq!(s.skip.if_contains.as_deref(), Some(r"(?i)\{\{Em uso"));
         assert_eq!(s.skip.if_not_contains, None);
         assert_eq!(s.titles, vec!["São Paulo", "Curitiba"]);
-        assert_eq!(s.warnings.len(), 1);
+        assert_eq!(s.advanced_skipped, 2);
         // The imported rules actually work.
         let compiled = crate::rules::CompiledRuleSet::compile(&s.rules);
         assert_eq!(compiled.apply("Teh cat").0, "The cat");

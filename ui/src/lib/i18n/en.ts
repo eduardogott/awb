@@ -362,6 +362,8 @@ export const en = {
   "awb.titles1": "1 page in the saved list",
   "awb.titlesMany": "{count} pages in the saved list",
   "awb.skipOptions": "Skip options",
+  "awb.advancedSkipped1": "1 advanced (Replace Special) rule has no equivalent and was not imported",
+  "awb.advancedSkippedMany": "{count} advanced (Replace Special) rules have no equivalent and were not imported",
   "awb.rulesOnly": "Rules only",
   "awb.rulesAndOptions": "Rules and options",
   "awb.imported": "Imported {count} rules from AWB",
