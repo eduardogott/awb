@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { openUrl } from "@tauri-apps/plugin-opener";
   import { errorMessage } from "../lib/api";
+  import type { CommandError } from "../lib/types";
   import { formatNumber, t, ui } from "../lib/i18n/index.svelte";
   import { describeAccess, session } from "../lib/session.svelte";
   import { overlays } from "../lib/overlays.svelte";
@@ -8,6 +10,14 @@
   let username = $state("");
   let password = $state("");
   let loginError = $state<string | null>(null);
+  /** Where to ask for AWB approval, when the login was refused for that. */
+  let requestUrl = $state<string | null>(null);
+
+  function showLoginError(err: unknown) {
+    loginError = errorMessage(err);
+    const e = err as CommandError;
+    requestUrl = e?.kind === "notApproved" ? (e.params?.url ?? null) : null;
+  }
   let loggingIn = $state(false);
   let remember = $state(false);
 
@@ -30,7 +40,7 @@
       await session.loginSaved();
       showLogin = false;
     } catch (err) {
-      loginError = errorMessage(err);
+      showLoginError(err);
       showLogin = true;
     } finally {
       loggingIn = false;
@@ -41,12 +51,13 @@
     e.preventDefault();
     loggingIn = true;
     loginError = null;
+    requestUrl = null;
     try {
       await session.login(username.trim(), password, remember);
       password = "";
       showLogin = false;
     } catch (err) {
-      loginError = errorMessage(err);
+      showLoginError(err);
     } finally {
       loggingIn = false;
     }
@@ -129,6 +140,9 @@
       </label>
       <label class="check"><input type="checkbox" bind:checked={remember} /> {t("login.remember")}</label>
       {#if loginError}<p class="error">{loginError}</p>{/if}
+      {#if requestUrl}
+        <button type="button" class="btn small" onclick={() => openUrl(requestUrl!)}>{t("login.openRequestPage")} ↗</button>
+      {/if}
       {#if session.savedLogin}
         <button type="button" class="link" onclick={() => session.forgetLogin()}>{t("login.forget")}</button>
       {/if}

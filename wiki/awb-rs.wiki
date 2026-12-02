@@ -25,7 +25,7 @@ Ele não é uma cópia do AWB: foi feito do zero, em Rust, e funciona em '''Wind
 * '''Aprovação para usar o AWB''' na wiki, como no próprio AWB. Na Wikipédia em português, o awb-rs lê a lista de aprovados em [[Wikipédia:AutoWikiBrowser/CheckPageJSON]] e a configuração em [[Wikipédia:AutoWikiBrowser/Config]] (em outras wikis, as páginas equivalentes) e segue as mesmas regras do AWB:
 ** Se a wiki não tem página de aprovação, ou a configuração libera o AWB para todos, qualquer conta pode usar.
 ** Senão, a conta precisa estar na lista <code>enabledusers</code> ou <code>enabledbots</code>, ou ser de administrador.
-** Uma conta sem aprovação não entra, e o aviso mostra onde pedir acesso.
+** Uma conta sem aprovação não entra. Na Wikipédia em português, o pedido de aprovação é feito em [[Wikipédia:Semirrobôs/pedidos]] (na inglesa, em [[:en:Wikipedia:Requests for permissions/AutoWikiBrowser]]); o aviso mostra a página certa e tem um botão para abri-la.
 ** O modo robô (previsto) exigirá estar na lista <code>enabledbots</code> e ter o direito de robô.
 
 == Instalação ==

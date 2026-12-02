@@ -31,6 +31,7 @@ export const en = {
   "login.cancel": "Cancel",
   "login.submit": "Log in",
   "login.submitting": "Logging in…",
+  "login.openRequestPage": "Open the request page",
   "login.remember": "Remember on this computer (system keychain)",
   "login.forget": "Forget the saved login for this wiki",
 
@@ -227,7 +228,7 @@ export const en = {
   "defaults.doubleSpaces": "Collapse double spaces",
 
   // Errors
-  "error.notApproved": "{user} is not approved to use AutoWikiBrowser on this wiki. Request access at {page}.",
+  "error.notApproved": "{user} is not approved to use AutoWikiBrowser on this wiki. Ask for approval at {page}.",
   "error.accessUnverified": "Could not verify AutoWikiBrowser approval: {detail}",
   "error.botModeNotApproved": "This account is not approved for bot mode.",
   "error.notLoggedIn": "You must be logged in to do this.",

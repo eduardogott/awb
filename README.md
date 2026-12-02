@@ -150,7 +150,10 @@ Like AutoWikiBrowser, awb-rs respects each wiki's approval list. At login it rea
 `Project:AutoWikiBrowser/CheckPageJSON` and `Project:AutoWikiBrowser/Config` and applies AWB's rules:
 wikis without a CheckPage (or with `allusersenabled`) are open to everyone; otherwise the account must be
 listed under `enabledusers` or `enabledbots`, or be an administrator. Unapproved accounts are logged out
-immediately. Bot mode additionally requires an `enabledbots` listing **and** the MediaWiki `bot` right.
+immediately and pointed to the wiki's request page (not the CheckPage, which only lists approved
+accounts): [Wikipédia:Semirrobôs/pedidos](https://pt.wikipedia.org/wiki/Wikip%C3%A9dia:Semirrob%C3%B4s/pedidos)
+on pt.wikipedia, [Wikipedia:Requests for permissions/AutoWikiBrowser](https://en.wikipedia.org/wiki/Wikipedia:Requests_for_permissions/AutoWikiBrowser)
+on en.wikipedia (more can be added in `crates/awb-core/src/access.rs`). Bot mode additionally requires an `enabledbots` listing **and** the MediaWiki `bot` right.
 On pt.wikipedia these are [Wikipédia:AutoWikiBrowser/CheckPageJSON](https://pt.wikipedia.org/wiki/Wikip%C3%A9dia:AutoWikiBrowser/CheckPageJSON)
 and [Wikipédia:AutoWikiBrowser/Config](https://pt.wikipedia.org/wiki/Wikip%C3%A9dia:AutoWikiBrowser/Config).
 

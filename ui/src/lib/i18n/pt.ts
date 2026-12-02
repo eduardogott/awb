@@ -31,6 +31,7 @@ export const pt: Messages = {
   "login.cancel": "Cancelar",
   "login.submit": "Entrar",
   "login.submitting": "Entrando…",
+  "login.openRequestPage": "Abrir a página de pedidos",
   "login.remember": "Lembrar neste computador (chaveiro do sistema)",
   "login.forget": "Esquecer o login salvo desta wiki",
 
@@ -227,7 +228,7 @@ export const pt: Messages = {
   "defaults.doubleSpaces": "Remove espaços duplos",
 
   // Erros
-  "error.notApproved": "{user} não está aprovado para usar o AutoWikiBrowser nesta wiki. Peça acesso em {page}.",
+  "error.notApproved": "{user} não está aprovado para usar o AutoWikiBrowser nesta wiki. Peça aprovação em {page}.",
   "error.accessUnverified": "Não foi possível conferir a aprovação para o AutoWikiBrowser: {detail}",
   "error.botModeNotApproved": "Esta conta não está aprovada para o modo robô.",
   "error.notLoggedIn": "Você precisa entrar para fazer isso.",

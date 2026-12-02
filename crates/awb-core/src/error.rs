@@ -30,7 +30,13 @@ pub enum Error {
 
     /// The account is not listed on the wiki's AutoWikiBrowser CheckPage.
     #[error("{user} is not approved to use AutoWikiBrowser on this wiki; request access at {page}")]
-    NotApproved { user: String, page: String },
+    NotApproved {
+        user: String,
+        /// Where to ask for approval (the request page if known, else the CheckPage).
+        page: String,
+        /// Full URL of `page`, when it could be built.
+        url: Option<String>,
+    },
 
     /// The CheckPage or Config exists but could not be read or parsed.
     #[error("could not verify AutoWikiBrowser approval: {0}")]
@@ -88,9 +94,12 @@ impl Error {
     pub fn params(&self) -> BTreeMap<&'static str, String> {
         let mut p = BTreeMap::new();
         match self {
-            Error::NotApproved { user, page } => {
+            Error::NotApproved { user, page, url } => {
                 p.insert("user", user.clone());
                 p.insert("page", page.clone());
+                if let Some(u) = url {
+                    p.insert("url", u.clone());
+                }
             }
             Error::AccessUnverified(detail)
             | Error::LoginFailed(detail)

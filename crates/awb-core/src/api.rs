@@ -81,6 +81,16 @@ pub struct SiteInfo {
 }
 
 impl SiteInfo {
+    /// URL of `title` on this wiki, built from the main page URL.
+    pub fn page_url(&self, title: &str) -> Option<String> {
+        let mut u = url::Url::parse(&self.main_page_url).ok()?;
+        let path = u.path().to_owned();
+        let dir = &path[..path.rfind('/')? + 1];
+        u.set_path(&format!("{dir}{}", title.replace(' ', "_")));
+        u.set_query(None);
+        Some(u.to_string())
+    }
+
     /// Replace a leading `Project:` with the wiki's local project namespace,
     /// e.g. `Project:AutoWikiBrowser/CheckPageJSON` → `Wikipédia:AutoWikiBrowser/CheckPageJSON`.
     pub fn local_title(&self, title: &str) -> String {
@@ -320,12 +330,20 @@ impl MwClient {
             Ok(a) if a.allowed => a,
             Ok(_) => {
                 let _ = self.logout().await;
-                let page = self
-                    .site_info()
-                    .await
-                    .map(|s| s.local_title(access::CHECK_PAGE))
-                    .unwrap_or_else(|_| access::CHECK_PAGE.to_owned());
-                return Err(Error::NotApproved { user: user.name.clone(), page });
+                let (page, url) = match self.site_info().await {
+                    Ok(site) => {
+                        let host =
+                            url::Url::parse(&site.main_page_url).ok().and_then(|u| u.host_str().map(str::to_owned));
+                        let page = host
+                            .as_deref()
+                            .and_then(access::request_page)
+                            .map(str::to_owned)
+                            .unwrap_or_else(|| site.local_title(access::CHECK_PAGE));
+                        (page.clone(), site.page_url(&page))
+                    }
+                    Err(_) => (access::CHECK_PAGE.to_owned(), None),
+                };
+                return Err(Error::NotApproved { user: user.name.clone(), page, url });
             }
             Err(e) => {
                 let _ = self.logout().await;
@@ -422,7 +440,7 @@ impl MwClient {
             }
             _ => {
                 let user = self.current_user().map(|u| u.name).unwrap_or_default();
-                Err(Error::NotApproved { user, page: access::CHECK_PAGE.to_owned() })
+                Err(Error::NotApproved { user, page: access::CHECK_PAGE.to_owned(), url: None })
             }
         }
     }
@@ -854,6 +872,12 @@ mod tests {
         assert_eq!(
             site.local_title("Project:AutoWikiBrowser/CheckPageJSON"),
             "Wikipédia:AutoWikiBrowser/CheckPageJSON"
+        );
+        let mut site = site;
+        site.main_page_url = "https://pt.wikipedia.org/wiki/Wikip%C3%A9dia:P%C3%A1gina_principal".into();
+        assert_eq!(
+            site.page_url("Wikipédia:Semirrobôs/pedidos").as_deref(),
+            Some("https://pt.wikipedia.org/wiki/Wikip%C3%A9dia:Semirrob%C3%B4s/pedidos")
         );
     }
 }

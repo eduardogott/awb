@@ -22,6 +22,20 @@ use serde::{Deserialize, Serialize};
 pub const CHECK_PAGE: &str = "Project:AutoWikiBrowser/CheckPageJSON";
 pub const CONFIG_PAGE: &str = "Project:AutoWikiBrowser/Config";
 
+/// Where each wiki takes requests for AWB approval (not the CheckPage itself,
+/// which only lists approved accounts). Keyed by host.
+const REQUEST_PAGES: &[(&str, &str)] = &[
+    ("en.wikipedia.org", "Wikipedia:Requests for permissions/AutoWikiBrowser"),
+    ("pt.wikipedia.org", "Wikipédia:Semirrobôs/pedidos"),
+];
+
+/// The page where users ask for AWB approval on `host`, if known.
+pub fn request_page(host: &str) -> Option<&'static str> {
+    let host = host.to_lowercase();
+    let host = host.replace(".m.wikipedia.org", ".wikipedia.org");
+    REQUEST_PAGES.iter().find(|(h, _)| *h == host).map(|(_, p)| *p)
+}
+
 /// Why access was granted or refused.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -220,6 +234,14 @@ mod tests {
         assert!(!a.allowed);
         let a = evaluate(&user("Alch Bot", &["bot"], &["bot"]), Some(check), Some(config)).unwrap();
         assert_eq!((a.bot_mode, a.reason), (true, AccessReason::ListedAsBot));
+    }
+
+    #[test]
+    fn request_pages() {
+        assert_eq!(request_page("pt.wikipedia.org"), Some("Wikipédia:Semirrobôs/pedidos"));
+        assert_eq!(request_page("PT.m.wikipedia.org"), Some("Wikipédia:Semirrobôs/pedidos"));
+        assert_eq!(request_page("en.wikipedia.org"), Some("Wikipedia:Requests for permissions/AutoWikiBrowser"));
+        assert_eq!(request_page("wiki.example.org"), None);
     }
 
     #[test]

@@ -25,6 +25,7 @@ O número da versão fica no `Cargo.toml` (`[workspace.package]`), no `package.j
 - **Lembrar o login** no chaveiro do sistema (Windows, macOS ou Linux), com o botão "Entrar como…"; a senha nunca passa de volta pela interface.
 - **A lista de páginas é lembrada** entre uma sessão e outra, com o estado de cada página.
 - **CONTRIBUTING.md**, **CREDITOS.md** e licença MIT, como no AjustesPlus e no Atalaia.
+- **Pedido de aprovação na página certa**: ao recusar uma conta, o aviso aponta para a página de pedidos da wiki ([Wikipédia:Semirrobôs/pedidos](https://pt.wikipedia.org/wiki/Wikip%C3%A9dia:Semirrob%C3%B4s/pedidos) na pt.wiki, [Wikipedia:Requests for permissions/AutoWikiBrowser](https://en.wikipedia.org/wiki/Wikipedia:Requests_for_permissions/AutoWikiBrowser) na en.wiki), e não para a lista de aprovados, com um botão para abri-la.
 - **Página da wiki publicada pelo CI** (workflow *Wiki*), como no AjustesPlus e no Atalaia: só edita quando o conteúdo muda e não sobrescreve edições feitas na wiki por outras pessoas.
 
 ## 0.1.0 — 02/12/2026
