@@ -8,9 +8,12 @@
 //! * [`rules`]: find-and-replace rules using `fancy-regex`
 //! * [`protect`]: keep rules away from comments, `<nowiki>`, code, math
 //! * [`process`]: the per-page pipeline producing new text and a diff
+//! * [`genfixes`]: general fixes (ported from AjustesPlus)
 //! * [`exclusion`]: "in use" banners and `{{bots}}`/`{{nobots}}`
 //! * [`credentials`]: bot passwords in the OS keychain
 //! * [`diff`]: line diffs with word-level emphasis
+//! * [`lua`]: sandboxed Lua plugins and conditions
+//! * [`scope`]: templates and sections in wikitext
 //! * [`pagelist`]: page list sources and title cleanup
 
 pub mod access;
@@ -19,9 +22,12 @@ pub mod credentials;
 pub mod diff;
 mod error;
 pub mod exclusion;
+pub mod genfixes;
+pub mod lua;
 pub mod pagelist;
 pub mod process;
 pub mod protect;
 pub mod rules;
+pub mod scope;
 
 pub use error::{Error, ErrorPayload, Result};

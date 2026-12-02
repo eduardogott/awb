@@ -154,6 +154,12 @@ pub async fn diff_texts(old: String, new: String, context: Option<usize>) -> Cmd
         .map_err(|e| CommandError::msg("internal", e.to_string()))
 }
 
+/// Every general fix (id, wiki languages, default) for the settings screen.
+#[tauri::command]
+pub fn genfix_list() -> Vec<awb_core::genfixes::FixInfo> {
+    awb_core::genfixes::list()
+}
+
 #[tauri::command]
 pub fn validate_rule(rule: Rule) -> Option<RuleError> {
     awb_core::rules::validate(&rule)

@@ -25,6 +25,7 @@ pub fn run() {
             commands::preview,
             commands::diff_texts,
             commands::validate_rule,
+            commands::genfix_list,
             commands::save_page,
             commands::read_ruleset,
             commands::write_ruleset,

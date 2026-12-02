@@ -10,9 +10,24 @@ use fancy_regex::Regex;
 use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 
-const OPEN: char = '\u{E000}';
-const CLOSE: char = '\u{E001}';
 const DIGIT_BASE: u32 = 0xE010;
+
+/// A pair of private-use delimiters. Different layers of masking (protected
+/// regions, then rule scopes) use different pairs so they can nest.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Sentinel {
+    open: char,
+    close: char,
+}
+
+impl Sentinel {
+    /// Comments, nowiki, code and math.
+    pub const PROTECT: Sentinel = Sentinel { open: '\u{E000}', close: '\u{E001}' };
+    /// Regions hidden by a rule's scope (e.g. templates).
+    pub const SCOPE: Sentinel = Sentinel { open: '\u{E002}', close: '\u{E003}' };
+    /// Regions hidden by general fixes.
+    pub const FIX: Sentinel = Sentinel { open: '\u{E004}', close: '\u{E005}' };
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -90,14 +105,14 @@ fn cached_regex(opts: ProtectOptions) -> &'static Regex {
     &all[idx]
 }
 
-fn token(index: usize) -> String {
+fn token(index: usize, sentinel: Sentinel) -> String {
     let mut s = String::new();
-    s.push(OPEN);
+    s.push(sentinel.open);
     for nibble in format!("{index:x}").chars() {
         let v = nibble.to_digit(16).unwrap();
         s.push(char::from_u32(DIGIT_BASE + v).unwrap());
     }
-    s.push(CLOSE);
+    s.push(sentinel.close);
     s
 }
 
@@ -106,31 +121,45 @@ fn token(index: usize) -> String {
 pub struct Masked {
     pub text: String,
     regions: Vec<String>,
+    sentinel: Sentinel,
 }
 
 impl Masked {
     /// Mask `text`. Returns the text untouched (with no regions) if protection
     /// is off or the text already contains our sentinel characters.
     pub fn new(text: &str, opts: ProtectOptions) -> Self {
-        if opts.is_empty() || text.contains(OPEN) || text.contains(CLOSE) {
-            return Masked { text: text.to_owned(), regions: Vec::new() };
+        if opts.is_empty() {
+            return Masked::unchanged(text, Sentinel::PROTECT);
         }
-        let re = cached_regex(opts);
-        let mut regions = Vec::new();
+        let ranges: Vec<std::ops::Range<usize>> =
+            cached_regex(opts).find_iter(text).map_while(Result::ok).map(|m| m.range()).collect();
+        Masked::from_ranges(text, &ranges, Sentinel::PROTECT)
+    }
+
+    fn unchanged(text: &str, sentinel: Sentinel) -> Self {
+        Masked { text: text.to_owned(), regions: Vec::new(), sentinel }
+    }
+
+    /// Mask the given byte ranges (sorted, non-overlapping) with `sentinel`.
+    /// Returns the text unchanged if it already contains that sentinel.
+    pub fn from_ranges(text: &str, ranges: &[std::ops::Range<usize>], sentinel: Sentinel) -> Self {
+        if ranges.is_empty() || text.contains(sentinel.open) || text.contains(sentinel.close) {
+            return Masked::unchanged(text, sentinel);
+        }
+        let mut regions = Vec::with_capacity(ranges.len());
         let mut out = String::with_capacity(text.len());
         let mut last = 0;
-        for m in re.find_iter(text) {
-            let Ok(m) = m else { break };
-            out.push_str(&text[last..m.start()]);
-            out.push_str(&token(regions.len()));
-            regions.push(m.as_str().to_owned());
-            last = m.end();
-        }
-        if regions.is_empty() {
-            return Masked { text: text.to_owned(), regions };
+        for r in ranges {
+            if r.start < last || r.end > text.len() {
+                continue;
+            }
+            out.push_str(&text[last..r.start]);
+            out.push_str(&token(regions.len(), sentinel));
+            regions.push(text[r.clone()].to_owned());
+            last = r.end;
         }
         out.push_str(&text[last..]);
-        Masked { text: out, regions }
+        Masked { text: out, regions, sentinel }
     }
 
     pub fn region_count(&self) -> usize {
@@ -146,10 +175,11 @@ impl Masked {
         let mut out = String::with_capacity(edited.len() + 64);
         let mut seen = vec![false; self.regions.len()];
         let mut rest = edited;
-        while let Some(start) = rest.find(OPEN) {
+        let (open, close) = (self.sentinel.open, self.sentinel.close);
+        while let Some(start) = rest.find(open) {
             out.push_str(&rest[..start]);
-            let after = &rest[start + OPEN.len_utf8()..];
-            let end = after.find(CLOSE).ok_or("a protected region was damaged by a rule")?;
+            let after = &rest[start + open.len_utf8()..];
+            let end = after.find(close).ok_or("a protected region was damaged by a rule")?;
             let mut index = 0usize;
             for c in after[..end].chars() {
                 let v = (c as u32).checked_sub(DIGIT_BASE).filter(|v| *v < 16);
@@ -161,10 +191,10 @@ impl Masked {
                 return Err("a rule duplicated a protected region".into());
             }
             out.push_str(region);
-            rest = &after[end + CLOSE.len_utf8()..];
+            rest = &after[end + close.len_utf8()..];
         }
         out.push_str(rest);
-        if rest.contains(CLOSE) {
+        if rest.contains(close) {
             return Err("a protected region was damaged by a rule".into());
         }
         if let Some(missing) = seen.iter().position(|s| !s) {
