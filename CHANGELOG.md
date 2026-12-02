@@ -2,7 +2,7 @@
 
 O awb-rs segue o [versionamento semântico](https://semver.org/lang/pt-BR/), como o AjustesPlus e o Atalaia: `MAIOR.MENOR.CORREÇÃO`, no esquema `0.MENOR.CORREÇÃO` até a versão 1.0. Uma função nova sobe o MENOR; uma correção sobe a CORREÇÃO.
 
-O número da versão fica no `Cargo.toml` (`[workspace.package]`), no `package.json` e na [página da wiki](wiki/awb-rs.wiki), e aparece ao lado do nome "awb-rs" no topo da janela. Veja como subir a versão no [README](README.md#versioning).
+O número da versão fica no `Cargo.toml` (`[workspace.package]`), no `package.json`, no [README](README.md) e na [página da wiki](wiki/awb-rs.wiki), e aparece ao lado do nome "awb-rs" no topo da janela. Veja como subir a versão no [README](README.md#versioning).
 
 ## 0.2.0 — 02/12/2026
 

@@ -10,7 +10,7 @@
 // MINOR, a fix bumps PATCH (same as AjustesPlus and Atalaia).
 //
 // Places: Cargo.toml ([workspace.package] version, inherited by both crates),
-// package.json (+ package-lock.json), wiki/awb-rs.wiki (the infobox "versão").
+// package.json (+ package-lock.json), README.md, wiki/awb-rs.wiki (the infobox "versão").
 // src-tauri/tauri.conf.json reads its version from package.json.
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -43,6 +43,10 @@ const places = {
       if (j.packages?.[""]) j.packages[""].version = v;
       return JSON.stringify(j, null, 2) + "\n";
     },
+  },
+  "README.md": {
+    get: (s) => s.match(/^Version \*\*([^*]+)\*\*/m)?.[1],
+    set: (s, v) => s.replace(/^(Version \*\*)[^*]+(\*\*)/m, `$1${v}$2`),
   },
   "wiki/awb-rs.wiki": {
     get: (s) => s.match(/\|versão\s*=\s*\[[^\s\]]+ ([^\]]+)\]/)?.[1],

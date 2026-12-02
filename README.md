@@ -1,5 +1,7 @@
 # awb-rs
 
+Version **0.2.0** — see the [changelog](CHANGELOG.md) (in Portuguese). **Status:** beta.
+
 A cross-platform, semi-automated MediaWiki editor — a modern take on
 [AutoWikiBrowser](https://en.wikipedia.org/wiki/Wikipedia:AutoWikiBrowser).
 Not a clone: same core idea (build a list, apply rules, review each diff, save),
@@ -102,7 +104,8 @@ shown next to the name in the app's top bar, and every release is described in
 [CHANGELOG.md](CHANGELOG.md) (in Portuguese, like the wiki page).
 
 The version lives in `Cargo.toml` (`[workspace.package]`, shared by both crates), `package.json`
-(Tauri reads it from there) and the infobox of `wiki/awb-rs.wiki`. Never edit them by hand:
+(Tauri reads it from there), the line under the title of this README and the infobox of
+`wiki/awb-rs.wiki`. Never edit them by hand:
 
 ```bash
 npm run version:bump -- 0.2.0   # updates every place and adds a CHANGELOG entry to fill in
