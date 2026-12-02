@@ -409,48 +409,39 @@ impl MwClient {
         parse_page(&body)
     }
 
-    pub async fn edit(&self, req: &EditRequest) -> Result<EditResult> {
+    fn check_can_edit(&self, bot: bool) -> Result<()> {
         if self.current_user().is_none() {
             return Err(Error::NotLoggedIn);
         }
         match self.current_access() {
             Some(a) if a.allowed => {
-                if req.bot && !a.bot_mode {
+                if bot && !a.bot_mode {
                     return Err(Error::BotModeNotApproved);
                 }
+                Ok(())
             }
             _ => {
                 let user = self.current_user().map(|u| u.name).unwrap_or_default();
-                return Err(Error::NotApproved { user, page: access::CHECK_PAGE.to_owned() });
+                Err(Error::NotApproved { user, page: access::CHECK_PAGE.to_owned() })
             }
         }
+    }
+
+    /// POST an `action=edit` with a fresh CSRF token (retried once on `badtoken`).
+    async fn post_edit(&self, title: &str, params: Params<'_>) -> Result<EditResult> {
         let mut retried_token = false;
         loop {
             let token = self.csrf_token().await?;
-            let mut params: Params = vec![
+            let mut p: Params = vec![
                 ("action", "edit".into()),
-                ("title", req.title.clone()),
-                ("text", req.text.clone()),
-                ("summary", req.summary.clone()),
+                ("title", title.to_owned()),
                 ("assert", "user".into()),
                 ("watchlist", "nochange".into()),
             ];
-            params.push(if req.minor { ("minor", "1".into()) } else { ("notminor", "1".into()) });
-            if req.bot {
-                params.push(("bot", "1".into()));
-            }
-            if req.no_create {
-                params.push(("nocreate", "1".into()));
-            }
-            if let Some(ts) = &req.base_timestamp {
-                params.push(("basetimestamp", ts.clone()));
-            }
-            if let Some(ts) = &req.start_timestamp {
-                params.push(("starttimestamp", ts.clone()));
-            }
+            p.extend(params.iter().cloned());
             // The token goes last so a truncated POST body is rejected.
-            params.push(("token", token));
-            match self.post(params).await {
+            p.push(("token", token));
+            match self.post(p).await {
                 Err(e) if e.api_code() == Some("badtoken") && !retried_token => {
                     retried_token = true;
                     self.state.lock().unwrap().csrf_token = None;
@@ -459,9 +450,55 @@ impl MwClient {
                     self.state.lock().unwrap().user = None;
                     return Err(Error::NotLoggedIn);
                 }
-                other => return parse_edit(&other?, &req.title),
+                other => return parse_edit(&other?, title),
             }
         }
+    }
+
+    pub async fn edit(&self, req: &EditRequest) -> Result<EditResult> {
+        self.check_can_edit(req.bot)?;
+        let mut params: Params = vec![("text", req.text.clone()), ("summary", req.summary.clone())];
+        params.push(if req.minor { ("minor", "1".into()) } else { ("notminor", "1".into()) });
+        if req.bot {
+            params.push(("bot", "1".into()));
+        }
+        if req.no_create {
+            params.push(("nocreate", "1".into()));
+        }
+        if let Some(ts) = &req.base_timestamp {
+            params.push(("basetimestamp", ts.clone()));
+        }
+        if let Some(ts) = &req.start_timestamp {
+            params.push(("starttimestamp", ts.clone()));
+        }
+        self.post_edit(&req.title, params).await
+    }
+
+    /// Undo revision `revision` of `title` (normally your own last save).
+    /// Fails with `undofailure` if later edits conflict with it.
+    pub async fn undo(&self, title: &str, revision: u64, summary: &str, bot: bool) -> Result<EditResult> {
+        self.check_can_edit(bot)?;
+        let mut params: Params = vec![("undo", revision.to_string()), ("summary", summary.to_owned())];
+        if bot {
+            params.push(("bot", "1".into()));
+        }
+        self.post_edit(title, params).await
+    }
+
+    /// Whether the logged-in user has new talk-page messages.
+    pub async fn has_new_messages(&self) -> Result<bool> {
+        let body = self
+            .get(vec![("action", "query".into()), ("meta", "userinfo".into()), ("uiprop", "hasmsg".into())])
+            .await?;
+        Ok(body["query"]["userinfo"]["messages"].as_bool().unwrap_or(false))
+    }
+
+    /// Latest revision id of `title` (`None` if the page doesn't exist).
+    pub async fn latest_revision(&self, title: &str) -> Result<Option<u64>> {
+        let body =
+            self.get(vec![("action", "query".into()), ("prop", "info".into()), ("titles", title.to_owned())]).await?;
+        let page = body["query"]["pages"].as_array().and_then(|p| p.first()).cloned().unwrap_or_default();
+        Ok(page["lastrevid"].as_u64().filter(|_| page["missing"].as_bool() != Some(true)))
     }
 
     /// Resolve a [`PageListSource`] into at most `limit` unique titles.

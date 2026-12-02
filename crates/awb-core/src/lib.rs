@@ -4,6 +4,7 @@
 //! equally back a CLI or a headless bot.
 //!
 //! * [`access`]: AutoWikiBrowser CheckPage approval rules
+//! * [`awb_import`]: import AutoWikiBrowser settings files
 //! * [`api`]: async MediaWiki Action API client (login, read, edit, lists)
 //! * [`rules`]: find-and-replace rules using `fancy-regex`
 //! * [`protect`]: keep rules away from comments, `<nowiki>`, code, math
@@ -13,11 +14,13 @@
 //! * [`credentials`]: bot passwords in the OS keychain
 //! * [`diff`]: line diffs with word-level emphasis
 //! * [`lua`]: sandboxed Lua plugins and conditions
+//! * [`tester`]: regex workbench (matches, groups, replacement)
 //! * [`scope`]: templates and sections in wikitext
 //! * [`pagelist`]: page list sources and title cleanup
 
 pub mod access;
 pub mod api;
+pub mod awb_import;
 pub mod credentials;
 pub mod diff;
 mod error;
@@ -29,5 +32,6 @@ pub mod process;
 pub mod protect;
 pub mod rules;
 pub mod scope;
+pub mod tester;
 
 pub use error::{Error, ErrorPayload, Result};

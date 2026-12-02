@@ -154,6 +154,46 @@ pub async fn diff_texts(old: String, new: String, context: Option<usize>) -> Cmd
         .map_err(|e| CommandError::msg("internal", e.to_string()))
 }
 
+/// Run the regex workbench.
+#[tauri::command]
+pub async fn regex_test(request: awb_core::tester::TestRequest) -> CmdResult<awb_core::tester::TestResult> {
+    tokio::task::spawn_blocking(move || awb_core::tester::test(&request))
+        .await
+        .map_err(|e| CommandError::msg("internal", e.to_string()))
+}
+
+/// Undo one of your revisions.
+#[tauri::command]
+pub async fn undo_edit(
+    state: State<'_, AppState>,
+    title: String,
+    revision: u64,
+    summary: String,
+    bot: Option<bool>,
+) -> CmdResult<EditResult> {
+    Ok(state.client().await?.undo(&title, revision, &summary, bot.unwrap_or(false)).await?)
+}
+
+/// Emergency-stop check: new talk-page messages, and the latest revision of
+/// an optional stop page.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StopStatus {
+    has_new_messages: bool,
+    stop_page_revision: Option<u64>,
+}
+
+#[tauri::command]
+pub async fn stop_check(state: State<'_, AppState>, stop_page: Option<String>) -> CmdResult<StopStatus> {
+    let client = state.client().await?;
+    let has_new_messages = client.has_new_messages().await?;
+    let stop_page_revision = match stop_page.filter(|p| !p.trim().is_empty()) {
+        Some(p) => client.latest_revision(&p).await?,
+        None => None,
+    };
+    Ok(StopStatus { has_new_messages, stop_page_revision })
+}
+
 /// Every general fix (id, wiki languages, default) for the settings screen.
 #[tauri::command]
 pub fn genfix_list() -> Vec<awb_core::genfixes::FixInfo> {
@@ -174,6 +214,14 @@ pub async fn save_page(state: State<'_, AppState>, request: EditRequest) -> CmdR
 pub async fn read_ruleset(path: String) -> CmdResult<RuleSet> {
     let json = tokio::fs::read_to_string(&path).await.map_err(|e| CommandError::msg("io", e.to_string()))?;
     Ok(RuleSet::from_json(&json)?)
+}
+
+/// Read and convert an AutoWikiBrowser settings file.
+#[tauri::command]
+pub async fn import_awb_settings(path: String) -> CmdResult<awb_core::awb_import::ImportedSettings> {
+    let xml = tokio::fs::read_to_string(&path).await.map_err(|e| CommandError::msg("io", e.to_string()))?;
+    let name = std::path::Path::new(&path).file_stem().and_then(|s| s.to_str()).unwrap_or("AWB").to_owned();
+    Ok(awb_core::awb_import::parse(&xml, &name)?)
 }
 
 #[tauri::command]
