@@ -76,6 +76,31 @@ npm run check                                            # type-check the fronte
 cargo run -p awb-core --example smoke -- en.wikipedia.org "Main Page"   # read-only live API check
 ```
 
+## Versioning
+
+awb-rs uses [semantic versioning](https://semver.org/), like AjustesPlus and Atalaia:
+`0.MINOR.PATCH` until 1.0 — a new feature bumps MINOR, a fix bumps PATCH. The current version is
+shown next to the name in the app's top bar, and every release is described in
+[CHANGELOG.md](CHANGELOG.md) (in Portuguese, like the wiki page).
+
+The version lives in `Cargo.toml` (`[workspace.package]`, shared by both crates), `package.json`
+(Tauri reads it from there) and the infobox of `wiki/awb-rs.wiki`. Never edit them by hand:
+
+```bash
+npm run version:bump -- 0.2.0   # updates every place and adds a CHANGELOG entry to fill in
+npm run version:check           # verifies they all agree (also runs in CI)
+```
+
+To release:
+
+1. Bump the version and fill in the new `CHANGELOG.md` entry; add a line for it under
+   *Histórico de versões* in `wiki/awb-rs.wiki`.
+2. Commit, then tag: `git tag v0.2.0 && git push --tags`.
+3. The *Release* workflow builds the Windows, macOS and Linux installers into a **draft** GitHub
+   release. Review it and publish.
+4. Update the wiki page ([Usuário:Hyperxzy/awb-rs](https://pt.wikipedia.org/wiki/Usu%C3%A1rio:Hyperxzy/awb-rs))
+   from `wiki/awb-rs.wiki`.
+
 ## Logging in
 
 awb-rs uses [bot passwords](https://www.mediawiki.org/wiki/Manual:Bot_passwords): create one at

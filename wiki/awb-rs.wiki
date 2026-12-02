@@ -1,0 +1,124 @@
+{{Info/Script de usuário
+|nome               = awb-rs
+|descrição          = Editor semiautomático para Windows, macOS e Linux,<br/>no estilo do AutoWikiBrowser
+|autor              = [[Usuário:Hyperxzy|Hyperxzy]]
+|estado             = beta
+|versão             = [https://github.com/eduardogott/awb/blob/HEAD/CHANGELOG.md#010--02122026 0.1.0]
+|github             = eduardogott/awb
+}}
+O '''awb-rs''' é um editor semiautomático de páginas da wiki, no estilo do [[:en:Wikipedia:AutoWikiBrowser|AutoWikiBrowser]] (AWB). Você monta uma lista de páginas, define regras de localizar e substituir, e revisa o diff de cada página antes de gravar. Nada é gravado sem a sua confirmação.
+
+Ele não é uma cópia do AWB: foi feito do zero, em Rust, e funciona em '''Windows, macOS e Linux'''. Além disso, traz melhorias no dia a dia:
+* '''Prévia ao vivo''': ao mexer numa regra, o diff da página aberta muda na hora, com a contagem de substituições de cada regra.
+* '''Regiões protegidas''': comentários, <code><nowiki><nowiki></nowiki></code>, <code><nowiki><pre></nowiki></code>, código e <code><nowiki><math></nowiki></code> ficam fora do alcance das regras.
+* '''Resumo de edição automático''', com o nome das regras que atuaram.
+* '''Atalhos de teclado''' para gravar, pular, iniciar e pausar.
+* '''Tema claro e escuro'''.
+
+'''Atenção:''' o awb-rs está em fase ''beta''. Revise cada edição com cuidado: você é responsável por tudo o que gravar com ele, como em qualquer ferramenta semiautomática.
+
+== Requisitos ==
+* Uma '''senha de robô''', criada em [[Especial:BotPasswords]] com a permissão ''Editar páginas existentes'' (e ''Criar, editar e mover páginas'', se for criar páginas). Você entra como <code>SeuNome@NomeDaSenha</code>. A senha nunca é guardada.
+* '''Aprovação para usar o AWB''' na wiki, como no próprio AWB. O awb-rs lê a página de aprovação (<code>Project:AutoWikiBrowser/CheckPageJSON</code>) e a configuração (<code>Project:AutoWikiBrowser/Config</code>) e segue as mesmas regras:
+** Se a wiki não tem página de aprovação, ou a configuração libera o AWB para todos, qualquer conta pode usar.
+** Senão, a conta precisa estar na lista <code>enabledusers</code> ou <code>enabledbots</code>, ou ser de administrador.
+** Uma conta sem aprovação não entra, e o aviso mostra onde pedir acesso.
+
+== Instalação ==
+Baixe o instalador para o seu sistema na [https://github.com/eduardogott/awb/releases página de versões do GitHub]:
+* '''Windows''': o arquivo <code>.msi</code> ou o <code>-setup.exe</code>.
+* '''macOS''': o arquivo <code>.dmg</code>.
+* '''Linux''': o <code>.AppImage</code>, o <code>.deb</code> ou o <code>.rpm</code>.
+
+== Como usar ==
+=== A tela ===
+Por enquanto, a interface está em inglês; os nomes dos botões aparecem abaixo como estão na tela.
+* À esquerda, a '''lista de páginas''': a origem, o que buscar e o botão '''Make list'''. Cada página mostra se está por fazer (○), aberta (●), gravada (✓), pulada (↷) ou com erro (!). Clique numa página para abri-la.
+* No centro, a '''revisão''': o título, as linhas a mais e a menos, a variação em bytes, e as abas '''Changes''' (o diff), '''Edit text''' (para corrigir à mão antes de gravar) e '''Original'''. Embaixo, o resumo de edição e os botões '''Skip''' (pular) e '''Save''' (gravar).
+* À direita, as regras ('''Rules''') e, na aba '''Options''', as regiões protegidas e quando pular páginas sozinho.
+* No rodapé, quantas páginas faltam, quantas foram gravadas, puladas ou falharam, as edições por minuto e o registro da sessão (clique na última mensagem).
+
+=== Passo a passo ===
+# No topo, digite a wiki (por exemplo <code>pt.wikipedia.org</code>) e clique em '''Connect'''.
+# Clique em '''Log in''' e use a sua senha de robô.
+# Monte a lista: escolha a origem, digite o que buscar e clique em '''Make list''' (ou em '''Paste…''', para colar títulos).
+# Ajuste as regras à direita.
+# Clique em '''Start''' (<code>Ctrl+Enter</code>). Para cada página, confira o diff e grave ('''Save''', <code>Ctrl+S</code>) ou pule ('''Skip''', <code>Ctrl+D</code>). Páginas que as regras não mudam são puladas sozinhas.
+
+=== Listas de páginas ===
+{| class="wikitable"
+! Origem !! O que entra na lista
+|-
+| Category (categoria) || As páginas da categoria e, se quiser, das subcategorias (até 3 níveis).
+|-
+| Search (pesquisa) || O resultado da pesquisa da wiki, inclusive <code>insource:/expressão/</code>.
+|-
+| What links here (páginas afluentes) || As páginas que ligam para uma página.
+|-
+| Transclusions (transclusões) || As páginas que usam uma predefinição.
+|-
+| Links on page (ligações na página) || As páginas ligadas a partir de uma página.
+|-
+| Prefix (prefixo) || As páginas cujo título começa com um texto.
+|-
+| User contributions (contribuições) || As páginas editadas recentemente por um usuário.
+|-
+| Paste… (colar) || Títulos, um por linha, <code><nowiki>* [[ligações|rótulos]]</nowiki></code> ou URLs de artigos.
+|}
+
+=== Regras ===
+Cada regra tem um nome (usado no resumo automático), o que localizar e pelo que substituir. As regras rodam de cima para baixo, cada uma sobre o resultado da anterior. Os botões de cada regra:
+* '''.*''': expressão regular (desligado, o texto é procurado como está).
+* '''Aa''': diferenciar maiúsculas e minúsculas.
+* '''^$''': multilinha (<code>^</code> e <code>$</code> casam no começo e no fim de cada linha).
+* '''.⏎''': o ponto também casa quebra de linha.
+* '''max''': limite de substituições por página (0 = todas).
+
+As expressões regulares aceitam retrovisores, lookahead e lookbehind. Na substituição:
+{| class="wikitable"
+! Escreva !! Para
+|-
+| <code>$1</code>, <code>${1}</code> || O grupo 1 (<code>$1a</code> é o grupo 1 seguido de "a", como no AWB).
+|-
+| <code>${nome}</code> || O grupo com nome <code>(?<nome>…)</code>.
+|-
+| <code>$&</code> ou <code>$0</code> || Tudo o que casou.
+|-
+| <code>$$</code> || Um <code>$</code>.
+|}
+
+Exemplo: para ligar "Cristo Redentor" só onde ainda não há ligação, localize <code><nowiki>(?<!\[\[)Cristo Redentor(?!\]\])</nowiki></code> e substitua por <code><nowiki>[[$&]]</nowiki></code>.
+
+Os conjuntos de regras ficam salvos entre as sessões e podem ser exportados ('''Export''') e importados ('''Import''') em JSON, para guardar ou compartilhar.
+
+=== Atalhos ===
+{| class="wikitable"
+! Tecla !! O que faz
+|-
+| <code>Ctrl+S</code> (<code>⌘S</code> no Mac) || Grava a página aberta.
+|-
+| <code>Ctrl+D</code> (<code>⌘D</code>) || Pula a página aberta.
+|-
+| <code>Ctrl+Enter</code> (<code>⌘↵</code>) || Inicia ou pausa a lista.
+|}
+
+== Segurança ==
+* Nada é gravado sem a sua confirmação.
+* Quando os servidores estão com atraso, o awb-rs espera e tenta de novo (<code>maxlag</code>).
+* Se alguém editou a página depois que ela foi aberta, a página é recarregada e as regras reaplicadas, em vez de sobrescrever a outra edição.
+* Se uma regra estragar uma região protegida, a página é recusada.
+* A senha não é guardada, e o awb-rs só fala com a wiki que você escolheu.
+
+== Próximas versões ==
+Estão previstos, entre outros: biblioteca de regras e trechos reutilizáveis, painel de teste de expressões regulares (no estilo do regex101), importação das configurações do AWB, regras com escopo e com condições, os ajustes do [[Usuário:Hyperxzy/AjustesPlus|AjustesPlus]] como módulos, diff lado a lado, desfazer a última gravação, modo robô (só para contas de robô aprovadas), parada de emergência, modo de simulação, paleta de comandos, atualização automática e extensões em Lua. A lista completa está no [https://github.com/eduardogott/awb/blob/HEAD/TODO.md TODO.md].
+
+== Histórico de versões ==
+* '''[https://github.com/eduardogott/awb/blob/HEAD/CHANGELOG.md#010--02122026 0.1.0]''' (02/12/2026): primeira versão.
+
+O histórico completo está no [https://github.com/eduardogott/awb/blob/HEAD/CHANGELOG.md CHANGELOG.md].
+
+== Problemas e sugestões ==
+Deixe uma mensagem na [[Usuário Discussão:Hyperxzy|minha página de discussão]] ou abra uma ''issue'' no [https://github.com/eduardogott/awb/issues GitHub].
+
+== Créditos ==
+Inspirado no [[:en:Wikipedia:AutoWikiBrowser|AutoWikiBrowser]], de seus muitos autores. O awb-rs não usa código do AWB.

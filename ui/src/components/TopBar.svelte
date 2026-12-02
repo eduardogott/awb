@@ -54,12 +54,13 @@
 </script>
 
 <header>
-  <div class="brand">
+  <div class="brand" title="awb-rs {__APP_VERSION__}">
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
       <rect x="2" y="2" width="20" height="20" rx="6" fill="var(--accent)" />
       <path d="M7 15.5 9.5 8h1l2.5 7.5M8 13h4M14 8l1.5 7.5L17 10l1 5.5" fill="none" stroke="var(--accent-text)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
     </svg>
     <span>awb-rs</span>
+    <span class="version">{__APP_VERSION__}</span>
   </div>
 
   <form class="wiki" onsubmit={connect}>
@@ -144,6 +145,14 @@
     gap: 8px;
     font-weight: 700;
     font-size: 14px;
+  }
+
+  .version {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--text-faint);
+    margin-left: -3px;
   }
 
   .wiki {
