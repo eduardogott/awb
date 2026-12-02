@@ -2,6 +2,21 @@
 
 export type MatchMode = "regex" | "plain";
 
+export type RuleScope =
+  | { kind: "everywhere" }
+  | { kind: "outsideTemplates" }
+  | { kind: "insideTemplates" }
+  | { kind: "sections"; headings: string; includeLead: boolean };
+
+export type ConditionSubject = "title" | "text" | "namespace" | "category" | "template" | "lua";
+export type ConditionOp = "contains" | "notContains" | "matches" | "notMatches" | "equals" | "notEquals";
+
+export interface Condition {
+  subject: ConditionSubject;
+  op: ConditionOp;
+  value: string;
+}
+
 export interface Rule {
   id: string;
   name: string;
@@ -14,11 +29,15 @@ export interface Rule {
   dotAll: boolean;
   maxReplacements: number;
   comment: string;
+  scope: RuleScope;
+  namespaces: number[];
+  conditions: Condition[];
 }
 
 export interface RuleSet {
   name: string;
   description: string;
+  tags: string[];
   rules: Rule[];
 }
 
@@ -32,6 +51,7 @@ export interface RuleHit {
   label: string;
   replacements: number;
   error: string | null;
+  active: boolean;
 }
 
 export interface ProtectOptions {
@@ -43,6 +63,7 @@ export interface ProtectOptions {
 
 export interface SkipOptions {
   ifNoChange: boolean;
+  ifOnlyGenfixes: boolean;
   ifInUse: boolean;
   inUseTemplates: string[];
   respectBots: boolean;
@@ -51,15 +72,48 @@ export interface SkipOptions {
   ifNotContains: string | null;
 }
 
+export interface GenfixOptions {
+  enabled: boolean;
+  fixes: Record<string, boolean>;
+}
+
+export interface Plugin {
+  name: string;
+  enabled: boolean;
+  code: string;
+}
+
 export interface ProcessOptions {
   protect: ProtectOptions;
   skip: SkipOptions;
+  genfixes: GenfixOptions;
+  plugins: Plugin[];
   diffContext: number;
+}
+
+export interface FixInfo {
+  id: string;
+  langs: string[];
+  defaultOn: boolean;
+}
+
+export interface FixHit {
+  id: string;
+  count: number;
+  summary: string;
+}
+
+export interface Notice {
+  fix: string;
+  code: string;
+  detail: string;
 }
 
 export type SkipReason =
   | { kind: "noChange" }
   | { kind: "whitespaceOnly" }
+  | { kind: "onlyGenfixes" }
+  | { kind: "plugin"; plugin: string; reason: string }
   | { kind: "inUse"; template: string }
   | { kind: "botsDenied"; template: string }
   | { kind: "contains"; pattern: string }
@@ -94,6 +148,10 @@ export interface ProcessResult {
   changed: boolean;
   hits: RuleHit[];
   ruleErrors: RuleError[];
+  fixHits: FixHit[];
+  pluginHits: string[];
+  notices: Notice[];
+  pluginLog: string[];
   skip: SkipReason | null;
   autoSummary: string;
   protectedRegions: number;
@@ -147,12 +205,19 @@ export interface Login {
   rememberError?: string | null;
 }
 
+export interface SiteContext {
+  lang: string;
+  host: string;
+  namespaces: { id: number; names: string[] }[];
+}
+
 export interface PageContext {
   title: string;
   namespace: number;
   categories: string[];
   templates: string[];
   username: string | null;
+  site: SiteContext;
 }
 
 export interface Page {
@@ -197,6 +262,64 @@ export type PageListSource =
   | { kind: "transclusions"; template: string }
   | { kind: "userContributions"; user: string }
   | { kind: "manual"; titles: string[] };
+
+export interface RegexTestRequest {
+  pattern: string;
+  replacement: string;
+  text: string;
+  mode: MatchMode;
+  caseSensitive: boolean;
+  multiline: boolean;
+  dotAll: boolean;
+}
+
+export interface RegexGroup {
+  index: number;
+  name: string | null;
+  start: number | null;
+  end: number | null;
+  text: string | null;
+}
+
+export interface RegexMatch {
+  start: number;
+  end: number;
+  text: string;
+  groups: RegexGroup[];
+}
+
+export interface RegexTestResult {
+  matches: RegexMatch[];
+  truncated: boolean;
+  replaced: string;
+  replacements: number;
+  error: string | null;
+  elapsedMs: number;
+}
+
+export interface ImportedSettings {
+  rules: RuleSet;
+  skip: {
+    ifNoChange: boolean | null;
+    ifInUse: boolean | null;
+    ifWhitespaceOnly: boolean | null;
+    ifOnlyGenfixes: boolean | null;
+    skipRedirects: boolean | null;
+    skipMissing: boolean | null;
+    ifContains: string | null;
+    ifNotContains: string | null;
+  };
+  summary: string | null;
+  minor: boolean | null;
+  genfixes: boolean | null;
+  titles: string[];
+  warnings: string[];
+}
+
+export interface StopStatus {
+  hasNewMessages: boolean;
+  stopPageRevision: number | null;
+}
 
 export interface CommandError {
   kind: string;

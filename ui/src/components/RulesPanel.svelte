@@ -1,16 +1,19 @@
 <script lang="ts">
-  import { open, save } from "@tauri-apps/plugin-dialog";
   import RuleCard from "./RuleCard.svelte";
-  import { api, errorMessage } from "../lib/api";
+  import FixesTab from "./FixesTab.svelte";
+  import PluginsTab from "./PluginsTab.svelte";
+  import LibraryDialog from "./LibraryDialog.svelte";
+  import RegexTester from "./RegexTester.svelte";
+  import { library } from "../lib/library.svelte";
   import { newRule, session } from "../lib/session.svelte";
   import { t } from "../lib/i18n/index.svelte";
+  import { overlays } from "../lib/overlays.svelte";
+  import type { Rule } from "../lib/types";
 
-  let tab = $state<"rules" | "options">("rules");
+  let tab = $state<"rules" | "fixes" | "lua" | "options">("rules");
 
   const hitsById = $derived(new Map((session.result?.hits ?? []).map((h) => [h.ruleId, h])));
   const enabledCount = $derived(session.ruleset.rules.filter((r) => r.enabled).length);
-
-  const jsonFilter = () => [{ name: t("rules.fileType"), extensions: ["json"] }];
 
   function add() {
     session.ruleset.rules.push(newRule());
@@ -32,30 +35,8 @@
     session.ruleset.rules.splice(index, 1);
   }
 
-  async function importSet() {
-    const path = await open({ filters: jsonFilter(), multiple: false });
-    if (typeof path !== "string") return;
-    try {
-      const set = await api.readRuleset(path);
-      // Give rules from hand-written files stable ids.
-      set.rules = set.rules.map((r) => ({ ...r, id: r.id || crypto.randomUUID() }));
-      session.ruleset = set;
-      session.notify("success", t("rules.loaded", { name: set.name || t("rules.untitledSet"), count: set.rules.length }));
-    } catch (e) {
-      session.notify("error", t("rules.importFailed", { error: errorMessage(e) }));
-    }
-  }
-
-  async function exportSet() {
-    const name = (session.ruleset.name || t("rules.defaultFileName")).replace(/[^\w.-]+/g, "-");
-    const path = await save({ filters: jsonFilter(), defaultPath: `${name}.json` });
-    if (!path) return;
-    try {
-      await api.writeRuleset(path, $state.snapshot(session.ruleset));
-      session.notify("success", t("rules.exported", { path }));
-    } catch (e) {
-      session.notify("error", t("rules.exportFailed", { error: errorMessage(e) }));
-    }
+  function applyTested(index: number, r: Rule) {
+    session.ruleset.rules[index] = r;
   }
 
   function nullable(value: string): string | null {
@@ -69,18 +50,22 @@
       <button role="tab" class:active={tab === "rules"} aria-selected={tab === "rules"} onclick={() => (tab = "rules")}>
         {t("rules.tab")} <span class="faint">{enabledCount}/{session.ruleset.rules.length}</span>
       </button>
+      <button role="tab" class:active={tab === "fixes"} aria-selected={tab === "fixes"} onclick={() => (tab = "fixes")}>{t("fixes.tab")}</button>
+      <button role="tab" class:active={tab === "lua"} aria-selected={tab === "lua"} onclick={() => (tab = "lua")}>{t("lua.tab")}</button>
       <button role="tab" class:active={tab === "options"} aria-selected={tab === "options"} onclick={() => (tab = "options")}>{t("rules.optionsTab")}</button>
     </div>
     <div class="spacer"></div>
     {#if tab === "rules"}
-      <button class="btn small ghost" onclick={importSet}>{t("rules.import")}</button>
-      <button class="btn small ghost" onclick={exportSet}>{t("rules.export")}</button>
+      <button class="btn small ghost icon" onclick={() => (overlays.tester = { rule: null })} title={t("tester.title")} aria-label={t("tester.title")}>⚗</button>
     {/if}
   </div>
 
   {#if tab === "rules"}
     <div class="setname">
       <input type="text" bind:value={session.ruleset.name} placeholder={t("rules.setName")} aria-label={t("rules.setName")} />
+      <button class="btn small" onclick={() => (overlays.library = "sets")} title={t("library.title")}>
+        {t("library.button")}{#if library.entries.length > 1}&nbsp;<span class="faint">{library.entries.length}</span>{/if}
+      </button>
     </div>
     <div class="rules scroll">
       {#each session.ruleset.rules as rule, i (rule.id)}
@@ -92,13 +77,22 @@
           onmove={(d) => move(i, d)}
           onduplicate={() => duplicate(i)}
           onremove={() => remove(i)}
+          ontest={() => (overlays.tester = { rule: $state.snapshot(rule), index: i })}
+          onsnippet={() => library.addSnippet(rule)}
         />
       {:else}
         <p class="faint empty">{t("rules.none")}</p>
       {/each}
-      <button class="btn add" onclick={add}>{t("rules.add")}</button>
+      <div class="add-row">
+        <button class="btn add" onclick={add}>{t("rules.add")}</button>
+        <button class="btn add" onclick={() => (overlays.library = "snippets")}>{t("snippets.button")}</button>
+      </div>
       <p class="hint faint">{@html t("rules.hintHtml")}</p>
     </div>
+  {:else if tab === "fixes"}
+    <FixesTab />
+  {:else if tab === "lua"}
+    <PluginsTab />
   {:else}
     <div class="options scroll">
       <fieldset>
@@ -156,6 +150,24 @@
       </fieldset>
 
       <fieldset>
+        <legend>{t("auto.legend")}</legend>
+        <p class="faint small">{t("auto.help")}</p>
+        <label class="field">
+          <span>{t("auto.editsPerMinute")}</span>
+          <input type="number" min="0.5" max="60" step="0.5" bind:value={session.automation.editsPerMinute} />
+        </label>
+        <label class="field">
+          <span>{t("auto.maxEdits")}</span>
+          <input type="number" min="0" bind:value={session.automation.maxEdits} />
+        </label>
+        <label class="check"><input type="checkbox" bind:checked={session.automation.checkTalk} /> {t("auto.checkTalk")}</label>
+        <label class="field">
+          <span>{t("auto.stopPage")}</span>
+          <input type="text" bind:value={session.automation.stopPage} placeholder={t("auto.stopPagePlaceholder")} spellcheck="false" />
+        </label>
+      </fieldset>
+
+      <fieldset>
         <legend>{t("options.diff")}</legend>
         <label class="field">
           <span>{t("options.contextLines")}</span>
@@ -191,11 +203,28 @@
   }
 
   .setname {
+    display: flex;
+    gap: 6px;
     padding: 8px 12px 0;
   }
 
+  .add-row {
+    display: flex;
+    gap: 6px;
+  }
+
+  .add-row .add {
+    flex: 1;
+  }
+
+  .small {
+    font-size: 11.5px;
+    margin: 0;
+  }
+
   .setname input {
-    width: 100%;
+    flex: 1;
+    min-width: 0;
     font-weight: 600;
   }
 

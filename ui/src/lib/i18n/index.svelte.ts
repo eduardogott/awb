@@ -43,6 +43,20 @@ class UiSettings {
   theme = $state<ThemeSetting>(((stored("theme") || "auto") as ThemeSetting));
 
   locale = $derived<Locale>(this.language === "auto" ? systemLocale() : this.language);
+  /** Diff layout: one column (unified) or old/new side by side. */
+  diffView = $state<"unified" | "split">((stored("diffView") as "unified" | "split" | null) ?? "unified");
+  /** Check for a new version at startup. */
+  autoUpdate = $state(stored("autoUpdate") !== "false");
+
+  setDiffView(value: "unified" | "split") {
+    this.diffView = value;
+    store("diffView", value);
+  }
+
+  setAutoUpdate(value: boolean) {
+    this.autoUpdate = value;
+    store("autoUpdate", String(value));
+  }
 
   setLanguage(value: LocaleSetting) {
     this.language = value;

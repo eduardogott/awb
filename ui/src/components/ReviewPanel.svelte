@@ -1,8 +1,50 @@
 <script lang="ts">
   import { openUrl } from "@tauri-apps/plugin-opener";
   import DiffView from "./DiffView.svelte";
-  import { describeSkip, session } from "../lib/session.svelte";
-  import { formatNumber, t, tn } from "../lib/i18n/index.svelte";
+  import { save } from "@tauri-apps/plugin-dialog";
+  import { api, errorMessage } from "../lib/api";
+  import { describeSkip, session, type RunMode } from "../lib/session.svelte";
+  import { formatNumber, t, tn, ui, type MessageKey } from "../lib/i18n/index.svelte";
+  import { reportCsv, reportHtml } from "../lib/report";
+
+  const modes: RunMode[] = ["review", "dryRun", "bot"];
+
+  async function exportReport(kind: "html" | "csv") {
+    const path = await save({
+      filters: [{ name: kind.toUpperCase(), extensions: [kind] }],
+      defaultPath: `awb-rs-${t("report.fileName")}.${kind}`,
+    });
+    if (!path) return;
+    const labels = {
+      title: t("report.title"),
+      generated: t("report.generated"),
+      page: t("report.page"),
+      outcome: t("report.outcome"),
+      detail: t("report.detail"),
+      summary: t("review.summaryPlaceholder"),
+      change: t("report.change"),
+      skip: t("report.skip"),
+      error: t("report.error"),
+      totals: t("report.totals"),
+    };
+    const entries = $state.snapshot(session.report);
+    const body =
+      kind === "html"
+        ? reportHtml(entries, { wiki: session.site?.siteName ?? session.wiki, ruleset: session.ruleset.name, lang: ui.locale }, labels)
+        : reportCsv(entries);
+    try {
+      await api.writeTextFile(path, body);
+      session.notify("success", t("report.saved", { path }));
+    } catch (e) {
+      session.notify("error", errorMessage(e));
+    }
+  }
+
+  const reportCounts = $derived({
+    change: session.report.filter((r) => r.outcome === "change").length,
+    skip: session.report.filter((r) => r.outcome === "skip").length,
+    error: session.report.filter((r) => r.outcome === "error").length,
+  });
 
   let tab = $state<"diff" | "edit" | "original">("diff");
   let editTimer: ReturnType<typeof setTimeout> | undefined;
@@ -52,7 +94,22 @@
       <span class="panel-title">{t("review.title")}</span>
     {/if}
     <div class="spacer"></div>
-    {#if session.running}
+    <div class="seg modes" role="radiogroup" aria-label={t("mode.label")}>
+      {#each modes as m (m)}
+        <button
+          role="radio"
+          aria-checked={session.mode === m}
+          class:active={session.mode === m}
+          class:bot={m === "bot"}
+          disabled={(m === "bot" && !session.botAllowed) || session.running}
+          title={m === "bot" && !session.botAllowed ? t("mode.botUnavailable") : t(`mode.${m}.title` as MessageKey)}
+          onclick={() => session.setMode(m)}>{t(`mode.${m}` as MessageKey)}</button
+        >
+      {/each}
+    </div>
+    {#if session.running && session.mode === "bot"}
+      <button class="btn stop" onclick={() => session.stop()} title="{mod}Enter">■ {t("mode.stop")}</button>
+    {:else if session.running}
       <button class="btn small" onclick={() => session.stop()} title="{mod}Enter">{t("review.pause")}</button>
     {:else}
       <button class="btn small primary" onclick={() => session.start()} disabled={!session.counts.pending || !session.site} title="{mod}Enter">
@@ -60,6 +117,16 @@
       </button>
     {/if}
   </div>
+
+  {#if session.stopNotice}
+    <div class="banner danger">
+      ⚠ {session.stopNotice}
+      <button class="btn small ghost" onclick={() => (session.stopNotice = null)}>{t("settings.close")}</button>
+    </div>
+  {/if}
+  {#if session.mode === "bot" && session.running}
+    <div class="banner botbar">{t("mode.botRunning", { rate: formatNumber(session.automation.editsPerMinute, 1) })}</div>
+  {/if}
 
   {#if session.page && session.result}
     <div class="tabs" role="tablist">
@@ -69,6 +136,11 @@
       </button>
       <button role="tab" class:active={tab === "original"} aria-selected={tab === "original"} onclick={() => (tab = "original")}>{t("review.tabOriginal")}</button>
       <div class="spacer"></div>
+      <button
+        class="btn ghost small"
+        onclick={() => ui.setDiffView(ui.diffView === "split" ? "unified" : "split")}
+        title={t("diff.toggleTitle")}>{ui.diffView === "split" ? t("diff.unified") : t("diff.split")}</button
+      >
       {#if session.result.protectedRegions > 0}
         <span class="faint small" title={t("review.protectedTitle")}>
           {tn("review.protected1", "review.protectedMany", session.result.protectedRegions)}
@@ -83,7 +155,7 @@
     {/if}
     {#if session.editedText !== null}
       <div class="banner info">
-        You edited this text by hand, so live rule previews are paused for this page.
+        {t("review.manualEdits")}
         <button class="btn small ghost" onclick={() => session.discardManualEdits()}>{t("review.discard")}</button>
       </div>
     {/if}
@@ -91,7 +163,7 @@
     <div class="body scroll">
       {#if tab === "diff"}
         {#if session.displayedDiff && session.displayedDiff.hunks.length}
-          <DiffView diff={session.displayedDiff} />
+          <DiffView diff={session.displayedDiff} view={ui.diffView} />
         {:else}
           <div class="empty faint">{t("review.noChanges")}</div>
         {/if}
@@ -102,14 +174,27 @@
       {/if}
     </div>
 
-    {#if hits.length}
+    {#if hits.length || session.result.fixHits.length || session.result.pluginHits.length}
       <div class="hits">
         {#each hits as hit (hit.ruleId)}
           <span class="badge" class:danger={!!hit.error} title={hit.error ?? t("review.replacements", { count: formatNumber(hit.replacements) })}>
             {hit.label}{#if !hit.error}&nbsp;<span class="faint">×{hit.replacements}</span>{/if}
           </span>
         {/each}
+        {#each session.result.fixHits as f (f.id)}
+          <span class="badge accent" title={t("fixes.tab")}>{t(`fix.${f.id}.name` as MessageKey)}&nbsp;<span class="faint">×{f.count}</span></span>
+        {/each}
+        {#each session.result.pluginHits as p (p)}
+          <span class="badge accent" title={t("lua.tab")}>{p}.lua</span>
+        {/each}
       </div>
+    {/if}
+    {#if session.result.notices.length}
+      <ul class="notices">
+        {#each session.result.notices as n, i (i)}
+          <li>⚑ {t(`notice.${n.code}` as MessageKey, { detail: n.detail })}</li>
+        {/each}
+      </ul>
     {/if}
 
     <footer>
@@ -140,6 +225,20 @@
     <div class="placeholder">
       {#if session.busy === "loading"}
         <p class="muted">{t("review.loading")}</p>
+      {:else if session.mode === "dryRun" && session.report.length}
+        <div class="report">
+          <h3>{session.running ? t("report.running") : t("report.title")}</h3>
+          <p>
+            <span class="badge ok">{t("report.change")}: {reportCounts.change}</span>
+            <span class="badge">{t("report.skip")}: {reportCounts.skip}</span>
+            {#if reportCounts.error}<span class="badge danger">{t("report.error")}: {reportCounts.error}</span>{/if}
+          </p>
+          <p class="muted">{t("report.help")}</p>
+          <div class="row">
+            <button class="btn primary" onclick={() => exportReport("html")} disabled={session.running}>{t("report.exportHtml")}</button>
+            <button class="btn" onclick={() => exportReport("csv")} disabled={session.running}>{t("report.exportCsv")}</button>
+          </div>
+        </div>
       {:else}
         <div class="steps">
           <p class:done={!!session.site}><span>1</span> {t("steps.connect")}</p>
@@ -153,6 +252,88 @@
 </section>
 
 <style>
+  .modes {
+    margin-right: 4px;
+  }
+
+  .seg {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+  }
+
+  .seg button {
+    border: 0;
+    background: transparent;
+    padding: 2px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .seg button.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 10%);
+  }
+
+  .seg button.bot.active {
+    color: var(--danger);
+  }
+
+  .seg button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .btn.stop {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: var(--surface);
+    font-weight: 700;
+    height: 30px;
+    padding: 0 16px;
+  }
+
+  .banner.danger {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+
+  .banner.botbar {
+    background: var(--danger-soft);
+    color: var(--danger);
+    font-weight: 600;
+  }
+
+  .notices {
+    list-style: none;
+    margin: 0;
+    padding: 6px 12px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--warn);
+    max-height: 90px;
+    overflow: auto;
+  }
+
+  .report {
+    text-align: center;
+    max-width: 420px;
+  }
+
+  .report h3 {
+    margin: 0 0 10px;
+  }
+
+  .report .row {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+  }
+
   .page-title {
     margin: 0;
     font-size: 15px;
