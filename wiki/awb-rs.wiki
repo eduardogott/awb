@@ -3,16 +3,19 @@
 |descrição          = Editor semiautomático para Windows, macOS e Linux,<br/>no estilo do AutoWikiBrowser
 |autor              = [[Usuário:Hyperxzy|Hyperxzy]]
 |estado             = beta
-|versão             = [https://github.com/eduardogott/awb/blob/HEAD/CHANGELOG.md#010--02122026 0.1.0]
+|versão             = [https://github.com/eduardogott/awb/blob/HEAD/CHANGELOG.md#020--02122026 0.2.0]
 |github             = eduardogott/awb
 }}
-O '''awb-rs''' é um editor semiautomático de páginas da wiki, no estilo do [[:en:Wikipedia:AutoWikiBrowser|AutoWikiBrowser]] (AWB). Você monta uma lista de páginas, define regras de localizar e substituir, e revisa o diff de cada página antes de gravar. Nada é gravado sem a sua confirmação.
+O '''awb-rs''' é um editor semiautomático de páginas da wiki, no estilo do [[:en:Wikipedia:AutoWikiBrowser|AutoWikiBrowser]] (AWB). Você monta uma lista de páginas, define regras de localizar e substituir, e revisa o diff de cada página antes de gravar. Nada é gravado sem a sua confirmação — a não ser no modo robô, que só existe para contas de robô aprovadas.
 
 Ele não é uma cópia do AWB: foi feito do zero, em Rust, e funciona em '''Windows, macOS e Linux'''. Além disso, traz melhorias no dia a dia:
 * '''Prévia ao vivo''': ao mexer numa regra, o diff da página aberta muda na hora, com a contagem de substituições de cada regra.
 * '''Regiões protegidas''': comentários, <code><nowiki><nowiki></nowiki></code>, <code><nowiki><pre></nowiki></code>, código e <code><nowiki><math></nowiki></code> ficam fora do alcance das regras.
 * '''Resumo de edição automático''', com o nome das regras que atuaram.
 * '''Atalhos de teclado''' para gravar, pular, iniciar e pausar.
+* '''Ajustes gerais''' adaptados do [[Usuário:Hyperxzy/AjustesPlus|AjustesPlus]], que acompanham as suas regras (mas nunca editam uma página sozinhos).
+* '''Laboratório de regex''', '''biblioteca de regras''', '''escopo e condições''' nas regras e '''extensões em Lua'''.
+* '''Simulação''' com relatório, '''desfazer''' a última gravação e '''diff lado a lado'''.
 * '''Interface em português''' (ou em inglês), e tema claro ou escuro.
 
 '''Atenção:''' o awb-rs está em fase ''beta''. Revise cada edição com cuidado: você é responsável por tudo o que gravar com ele, como em qualquer ferramenta semiautomática.
@@ -92,6 +95,53 @@ Exemplo: para ligar "Cristo Redentor" só onde ainda não há ligação, localiz
 
 Os conjuntos de regras ficam salvos entre as sessões e podem ser '''exportados''' e '''importados''' em JSON, para guardar ou compartilhar.
 
+=== Escopo e condições ===
+Em cada regra, '''Escopo e condições''' define onde e quando ela vale:
+* '''Onde''': em todo o texto, '''fora das predefinições''', '''só dentro delas''' ou '''só em algumas seções''' (pelo título da seção, em expressão regular, com ou sem a introdução). Uma regra que estragaria uma predefinição escondida é recusada.
+* '''Só nos domínios''': por exemplo <code>0</code> para artigos ou <code>0, 14</code> para artigos e categorias.
+* '''Só aplicar se''': "se [título / texto da página / domínio / categoria / predefinição] [contém / não contém / casa com / não casa com / é / não é] [valor]". Várias condições valem juntas. Para casos avançados, escolha '''Lua''' e escreva uma expressão, como <code>#text > 1000 and page.namespace == 0</code>.
+Quando a página não cumpre as condições, a regra mostra "—" em vez do número de substituições.
+
+=== Laboratório de regex ===
+O botão '''⚗''' (no cartão da regra ou no topo das regras) abre o laboratório, no estilo do [https://regex101.com/ regex101]: o texto de teste (de início, a página aberta) com cada ocorrência destacada, os grupos de cada ocorrência, o resultado da substituição, uma explicação peça por peça da expressão e o tempo de execução. '''Aplicar à regra''' devolve a expressão para a regra; aberto sozinho, '''Criar regra''' cria uma nova.
+
+=== Biblioteca e trechos ===
+'''Biblioteca''' (ao lado do nome do conjunto) guarda todos os seus conjuntos de regras, cada um num arquivo na pasta de dados do aplicativo: abrir, criar, duplicar, apagar, etiquetar e buscar por nome ou etiqueta. Ali também ficam '''Importar''' e '''Exportar''' (JSON) e '''Importar do AWB…'''. '''Trechos''' são regras avulsas para reusar em qualquer conjunto: salve uma com '''☆''' no cartão da regra e insira com '''Trechos…'''.
+
+=== Importar do AutoWikiBrowser ===
+'''Importar do AWB…''' lê o arquivo de configurações salvo pelo AWB (<code>.xml</code>) e mostra o que encontrou antes de aplicar: as regras de localizar e substituir, o resumo de edição, as opções de pular e a lista de páginas salva. Escolha '''Só as regras''' ou '''Regras e opções'''. As regras avançadas (''Replace Special'') não têm equivalente e são apenas contadas.
+
+=== Ajustes gerais ===
+A aba '''Ajustes''' traz arrumações seguras, adaptadas do [[Usuário:Hyperxzy/AjustesPlus|AjustesPlus]], aplicadas junto com as suas regras: parâmetros duplicados, rastreadores em URLs, Google Books, <code>urlmorta</code>, ligações %-codificadas, ligações (<code><nowiki>[[Foo|Foo]]</nowiki></code> → <code><nowiki>[[Foo]]</nowiki></code>…), cabeçalhos, categorias duplicadas, opções de imagem, refs repetidas, espaço antes de <code><nowiki><ref></nowiki></code>, ordem das refs e <nowiki>{{Múltiplos problemas}}</nowiki>. Cada ajuste liga e desliga ali; os que dependem das convenções da Wikipédia em português só valem nela. Alguns só '''sinalizam''' (por exemplo, <nowiki>{{Esboço}}</nowiki> num artigo grande): o aviso aparece embaixo do diff e nada muda.
+
+Por padrão, uma página em que '''só os ajustes''' mudariam algo é pulada: os ajustes acompanham uma edição de verdade, mas nunca geram uma edição só cosmética.
+
+=== Extensões em Lua ===
+A aba '''Lua''' guarda extensões (arquivos <code>.lua</code>) que rodam depois das regras e dos ajustes, num ambiente isolado (sem arquivos, rede ou sistema, com limite de memória e de tempo):
+<syntaxhighlight lang="lua">
+-- Devolva um motivo para pular a página, ou nil.
+function skip(texto, page)
+  if page.namespace ~= 0 then return "não é um artigo" end
+end
+
+-- Devolva o texto novo, ou nil para não mudar.
+function transform(texto, page)
+  local novo, n = awb.gsub(texto, [[Christ the Redeemer]], "Cristo Redentor")
+  return novo
+end
+</syntaxhighlight>
+<code>page</code> tem <code>title</code>, <code>namespace</code>, <code>categories</code>, <code>templates</code> e <code>username</code>. Ajudas: <code>awb.find</code>, <code>awb.match</code>, <code>awb.gsub</code> (expressões regulares iguais às das regras) e <code>awb.log</code>.
+
+=== Modos de execução ===
+No topo da revisão:
+* '''Revisão''': você confere e grava cada página.
+* '''Simulação''': percorre a lista inteira '''sem gravar nada''' e monta um relatório (o que mudaria, o que seria pulado e por quê, com os diffs), exportável em HTML ou CSV.
+* '''Robô''': grava sozinho, para contas aprovadas em <code>enabledbots</code> '''e''' com o direito de robô. Em '''Opções › Automação''' ficam o limite de edições por minuto e por execução. O botão '''Parar''' interrompe na hora.
+
+'''Parada de emergência''': durante a execução, o awb-rs pausa se chegar mensagem na sua página de discussão ou se uma página de parada (opcional, em '''Opções › Automação''') for editada. No modo robô, isso é conferido antes de cada gravação.
+
+Depois de gravar, '''↶ Desfazer a última gravação''' (na barra de estado) desfaz a sua edição na wiki.
+
 === Atalhos ===
 {| class="wikitable"
 ! Tecla !! O que faz
@@ -101,19 +151,25 @@ Os conjuntos de regras ficam salvos entre as sessões e podem ser '''exportados'
 | <code>Ctrl+D</code> (<code>⌘D</code>) || Pula a página aberta.
 |-
 | <code>Ctrl+Enter</code> (<code>⌘↵</code>) || Inicia ou pausa a lista.
+|-
+| <code>Ctrl+K</code> (<code>⌘K</code>) || Abre a paleta de comandos: todas as ações, com busca.
 |}
 
 == Segurança ==
-* Nada é gravado sem a sua confirmação.
+* Nada é gravado sem a sua confirmação, a não ser no modo robô (só para robôs aprovados).
+* Páginas com aviso de "em uso" (<nowiki>{{Em uso}}</nowiki>, <nowiki>{{Em edição}}</nowiki>, <nowiki>{{Em construção}}</nowiki>…) e páginas que excluem robôs (<nowiki>{{nobots}}</nowiki>, <nowiki>{{bots|deny=…}}</nowiki>) são puladas.
 * Quando os servidores estão com atraso, o awb-rs espera e tenta de novo (<code>maxlag</code>).
 * Se alguém editou a página depois que ela foi aberta, a página é recarregada e as regras reaplicadas, em vez de sobrescrever a outra edição.
 * Se uma regra estragar uma região protegida, a página é recusada.
 * A senha não é guardada, e o awb-rs só fala com a wiki que você escolheu.
 
-== Próximas versões ==
-Estão previstos, entre outros: biblioteca de regras e trechos reutilizáveis, painel de teste de expressões regulares (no estilo do regex101), importação das configurações do AWB, regras com escopo e com condições, os ajustes do [[Usuário:Hyperxzy/AjustesPlus|AjustesPlus]] como módulos, diff lado a lado, desfazer a última gravação, modo robô (só para contas de robô aprovadas), parada de emergência, modo de simulação, paleta de comandos, atualização automática e extensões em Lua. A lista completa está no [https://github.com/eduardogott/awb/blob/HEAD/TODO.md TODO.md].
+== Outras opções ==
+* '''Lembrar o login''': ao entrar, marque "Lembrar neste computador" para guardar a senha de robô no chaveiro do sistema (Windows, macOS ou Linux). Depois, basta clicar em '''Entrar como…'''.
+* '''A lista de páginas é lembrada''' entre uma sessão e outra.
+* Em '''Configurações''' (a engrenagem): idioma, tema, formato do diff, atualização automática e a pasta de dados.
 
 == Histórico de versões ==
+* '''[https://github.com/eduardogott/awb/blob/HEAD/CHANGELOG.md#020--02122026 0.2.0]''' (02/12/2026): biblioteca de regras e trechos, laboratório de regex, importar do AWB, escopo e condições, ajustes gerais, extensões em Lua, simulação, modo robô, parada de emergência, desfazer, diff lado a lado, paleta de comandos e atualização automática.
 * '''[https://github.com/eduardogott/awb/blob/HEAD/CHANGELOG.md#010--02122026 0.1.0]''' (02/12/2026): primeira versão.
 
 O histórico completo está no [https://github.com/eduardogott/awb/blob/HEAD/CHANGELOG.md CHANGELOG.md].

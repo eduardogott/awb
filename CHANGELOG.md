@@ -4,6 +4,28 @@ O awb-rs segue o [versionamento semântico](https://semver.org/lang/pt-BR/), com
 
 O número da versão fica no `Cargo.toml` (`[workspace.package]`), no `package.json` e na [página da wiki](wiki/awb-rs.wiki), e aparece ao lado do nome "awb-rs" no topo da janela. Veja como subir a versão no [README](README.md#versioning).
 
+## 0.2.0 — 02/12/2026
+
+- **Biblioteca de regras**: cada conjunto de regras é um arquivo na pasta de dados do aplicativo, com etiquetas, busca, duplicar e apagar. **Trechos**: regras avulsas para reusar em qualquer conjunto (☆ no cartão da regra).
+- **Laboratório de regex** (como o regex101): destaque das ocorrências no texto, grupos de cada ocorrência, resultado da substituição, explicação peça por peça e tempo de execução. Abre a partir de qualquer regra (⚗) e devolve o resultado para ela, ou cria uma regra nova.
+- **Importar do AWB**: lê o arquivo de configurações do AutoWikiBrowser (`.xml`) e traz as regras de localizar e substituir, as opções de pular, o resumo, a edição menor, os ajustes gerais e a lista salva, com uma prévia antes de aplicar.
+- **Escopo das regras**: em todo o texto, fora das predefinições, só dentro delas ou só em algumas seções (pelo título, com ou sem a introdução). Também por domínio.
+- **Condições simples**: "se [título / texto / domínio / categoria / predefinição] [contém / casa com / é…] [valor]". Para casos avançados, condição em Lua.
+- **Ajustes gerais**, adaptados do AjustesPlus: parâmetros duplicados, rastreadores em URLs, Google Books, `urlmorta` (pt), ligações %-codificadas, ligações, cabeçalhos, categorias duplicadas, opções de imagem, refs repetidas, espaço antes de `<ref>`, ordem das refs, `{{Múltiplos problemas}}` (pt) e espaços. Cada um liga e desliga na aba **Ajustes**; os que dependem de convenção local só valem na wiki certa. Sinalizações (como `{{Esboço}}` em artigo grande) aparecem sem mudar nada. Por padrão, uma página em que só os ajustes mudariam algo é pulada (nada de edições só cosméticas).
+- **Extensões em Lua** (aba **Lua**): `skip` e `transform`, com ajudas para expressões regulares, num ambiente isolado (sem arquivos, rede ou sistema), com limite de memória e de tempo.
+- **Diff lado a lado**, como opção ao linha a linha.
+- **Desfazer a última gravação**, na barra de estado.
+- **Modos de execução**:
+  - **Simulação**: percorre a lista sem gravar nada e monta um relatório, que pode ser exportado em HTML ou CSV.
+  - **Robô**: grava sozinho, com limite de edições por minuto e de edições por execução, e um botão **Parar** grande. Só existe para contas aprovadas em `enabledbots` **e** com o direito de robô.
+- **Parada de emergência**: durante a execução, pausa ao chegar mensagem na sua página de discussão ou quando uma página de parada (opcional) é editada. No modo robô, confere antes de cada gravação.
+- **Paleta de comandos** (`Ctrl/⌘+K`): todas as ações e a troca de conjunto de regras, com busca.
+- **Atualização automática**: o aplicativo procura versões novas ao abrir e instala com um clique (versões assinadas).
+- **Pular por padrão** páginas com aviso de "em uso" (`{{Em uso}}`, `{{Em edição}}`, `{{Em construção}}`…, lista editável) e páginas que excluem robôs (`{{nobots}}`, `{{bots|deny=…}}`).
+- **Lembrar o login** no chaveiro do sistema (Windows, macOS ou Linux), com o botão "Entrar como…"; a senha nunca passa de volta pela interface.
+- **A lista de páginas é lembrada** entre uma sessão e outra, com o estado de cada página.
+- **CONTRIBUTING.md**, **CREDITOS.md** e licença MIT, como no AjustesPlus e no Atalaia.
+
 ## 0.1.0 — 02/12/2026
 
 Primeira versão. Inspirada no [AutoWikiBrowser](https://en.wikipedia.org/wiki/Wikipedia:AutoWikiBrowser) (AWB), mas feita do zero, em Rust, para Windows, macOS e Linux.

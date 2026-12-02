@@ -21,6 +21,20 @@ with a faster review loop and fewer ways to shoot yourself in the foot.
 - **Rule sets are plain JSON** — easy to share, diff and version.
 - **Safe by default** — `maxlag` back-off, `assert=user`, edit-conflict detection with automatic
   reload, CSRF token refresh, passwords never stored.
+- **Rule library and snippets** — rule sets are JSON files with tags; reusable single rules.
+- **Regex workbench** — regex101-style: live highlighting, groups, replacement result and a
+  token-by-token explanation.
+- **Scopes and conditions** — a rule can apply only outside/inside templates, in chosen sections or
+  namespaces, and only when the title/text/category/template matches (or a Lua expression holds).
+- **General fixes**, ported from AjustesPlus (links, headings, refs, categories, image options,
+  tracking parameters, `urlmorta`, `{{Múltiplos problemas}}`…), per wiki — they ride along with your
+  rules but never make a cosmetic-only edit by default.
+- **Lua plugins** — sandboxed `skip`/`transform` hooks with regex helpers.
+- **Dry run** with an HTML/CSV report, **bot mode** for approved bot accounts (throttle, edit limit,
+  stop button) and an **emergency stop** on talk-page messages or a stop page.
+- **Import AWB settings** (`.xml`), **undo last save**, **side-by-side diff**, **command palette**
+  (Ctrl/⌘+K), **auto-update**, saved logins in the system keychain and a list that survives restarts.
+- Skips pages "in use" and pages that exclude bots (`{{nobots}}`, `{{bots|deny=…}}`) by default.
 - **English and Portuguese interface**, switchable in Settings (follows the system language by default); light and dark themes.
 
 ## Regex rules
@@ -102,6 +116,11 @@ To release:
 2. Commit, then tag: `git tag v0.2.0 && git push --tags`.
 3. The *Release* workflow builds the Windows, macOS and Linux installers into a **draft** GitHub
    release. Review it and publish.
+
+   **Auto-update** needs the release to be signed: add the repository secrets
+   `TAURI_SIGNING_PRIVATE_KEY` (the private key file's contents) and
+   `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. The matching public key is in `src-tauri/tauri.conf.json`.
+   Without the secrets, releases still build — just without update files.
 4. Update the wiki page ([Usuário:Hyperxzy/awb-rs](https://pt.wikipedia.org/wiki/Usu%C3%A1rio:Hyperxzy/awb-rs))
    from `wiki/awb-rs.wiki`.
 
@@ -123,9 +142,4 @@ See [TODO.md](TODO.md) for planned features.
 
 ## Status
 
-Early scaffold. Working: connect, bot-password login, page lists (category with subcategory depth,
-search, what-links-here, transclusions, links on page, prefix, user contributions, paste), rule
-editing with live preview, review/skip/save loop, rule set import/export.
-
-Ideas next: OAuth 2, general fixes (typos list, citation cleanup), per-wiki settings profiles,
-side-by-side diff, rendered preview, saving list progress across sessions, and a CLI.
+Beta. See [CHANGELOG.md](CHANGELOG.md) for what each version added and [TODO.md](TODO.md) for ideas.
